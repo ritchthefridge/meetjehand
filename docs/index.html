@@ -35,17 +35,26 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .topline,.grouphead{display:flex;align-items:center;justify-content:space-between;gap:10px}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--acc)}button.small{font-size:12px;padding:9px 10px}.grouphead h2{margin:4px 0 0}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}.stats>div{background:var(--accb);border-radius:10px;padding:11px 7px;text-align:center}.stats strong{display:block;font-size:clamp(17px,4vw,25px);line-height:1.2;color:var(--acc)}.stats span{display:block;font-size:11px;color:var(--mut);margin-top:5px}#chartcontrols{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}#bins{font:inherit;border:1px solid var(--line);background:var(--surf);color:var(--ink);padding:8px;border-radius:8px}#benchchart svg{display:block;max-width:100%}.footnote{font-size:12px;margin-top:10px}#group{scroll-margin-top:20px}code{font-size:.95em}button:disabled{opacity:.5;cursor:not-allowed}
 .reference-actions{margin:12px 0 8px;display:flex;gap:8px;flex-wrap:wrap}.reference-note{font-size:13px;line-height:1.55;margin-top:10px}.reference-note a{color:var(--acc)}.voorbeeld{margin:8px 0 18px}.voorbeeld img{display:block;width:100%;max-height:460px;object-fit:contain;object-position:center;border-radius:10px;background:var(--bg)}.voorbeeld figcaption{font-size:13px;color:var(--mut);line-height:1.5;margin-top:7px}.topline button{white-space:normal;text-align:center}
 </style></head><body><main>
-<div class="topline"><span class="eyebrow">MEET JE HAND · v1.3</span><button class="sec small" id="viewbench" type="button">Bekijk alle resultaten</button></div>
+<div class="topline"><span class="eyebrow">MEET JE HAND · v1.4</span><button class="sec small" id="viewbench" type="button">Bekijk alle resultaten</button></div>
 <h1>Hoe groot is jouw hand?</h1>
 <p class="mut">Leg je hand op een vel A4-papier, maak een foto en je krijgt de oppervlakte in cm². Bij zorgvuldig fotograferen streven we naar een meetafwijking van ongeveer 5%; dit is een indicatie, geen gegarandeerde of wetenschappelijk gevalideerde nauwkeurigheid. Je foto blijft op je eigen telefoon. Je ziet direct je meting, kunt deze bewaren of delen en kunt vrijwillig meedoen aan het groepshistogram.</p>
 
 <section id="instr"><h2>Zo maak je de foto</h2>
-<figure class="voorbeeld"><img src="voorbeeld-hand.jpg" alt="Hand met zwart elastiekje bij de overgang tussen handpalm en pols, midden op een wit A4-vel." loading="eager" width="880" height="1200"><figcaption>Voorbeeld: plaats je hand midden op het papier. Het donkere elastiekje markeert de meetgrens bij de overgang van hand naar pols.</figcaption></figure>
+<div class="tips" style="border:2px solid var(--warn);background:var(--surf);margin:0 0 16px">
+<p class="warn" style="font-size:17px;margin-bottom:8px">LET OP: drie verplichte foto-eisen</p>
 <ol>
-<li><strong>Leg een wit A4-vel plat op een donkere, egale ondergrond. Houd je telefoon zo recht mogelijk op ongeveer 50 cm boven het papier. Zoom zo nodig in of uit totdat het hele A4, inclusief de vier hoeken en een smalle rand van de ondergrond, in beeld is.</strong></li>
-<li>Leg je hand <b>met de handpalm naar boven</b> op het papier. Houd je <b>vingers tegen elkaar</b> en je <b>duim langs je hand</b>, zodat er weinig donkere spleten ontstaan.</li>
-<li>Leg je hand <b>midden op het A4-vel</b>. Gebruik een goed zichtbaar <b>elastiekje</b>, bij voorkeur zwart als je huid blank is of wit als je huid donker is, en schuif deze op tot het smalste gedeelte van je pols, direct onder de handpalm. Zorg dat het elastiekje helemaal zichtbaar is.</li>
-<li>Zorg voor <b>helder, gelijkmatig licht</b> en beperk schaduwen. Gebruik eventueel de flits van je telefoon.</li>
+<li><strong>Je MOET recht van boven fotograferen, op ongeveer 50 cm boven het A4-papier.</strong> Houd de telefoon zo parallel mogelijk aan het papier.</li>
+<li><strong>Het A4-vel MOET vrijwel de hele foto vullen.</strong> Alle vier de hoeken moeten zichtbaar zijn, met slechts een smal randje van de ondergrond rondom het papier. Pas zo nodig de zoom aan. Snijd geen hoeken, vingers of meetgrens af.</li>
+<li><strong>Je MOET een goed zichtbaar donker, bij voorkeur zwart elastiekje om de pols dragen.</strong> Plaats het direct onder de handpalm, bij de overgang van hand naar pols. De handzijdige rand van het elastiekje moet duidelijk zichtbaar zijn en op het A4 liggen.</li>
+</ol>
+<p style="margin:8px 0 0"><strong>Zonder een goed herkende polsgrens geeft de app geen meetresultaat, ook als je hand volledig paars is ingekleurd.</strong> Een foto met te veel ondergrond of onvoldoende detail kan eveneens tot een mislukte of onnauwkeurige meting leiden.</p>
+</div>
+<figure class="voorbeeld"><img src="voorbeeld-hand.jpg" alt="Hand met zwart elastiekje bij de overgang tussen handpalm en pols, midden op een wit A4-vel." loading="eager" width="880" height="1200"><figcaption>Voorbeeld van de handpositie en het zwarte elastiekje. Zorg bij je eigen foto dat het A4-vel vrijwel het hele beeld vult.</figcaption></figure>
+<h3 style="font-size:16px;margin:0 0 8px">Overige aandachtspunten</h3>
+<ol>
+<li>Leg een wit A4-vel plat op een donkere, egale ondergrond.</li>
+<li>Leg je hand <b>met de handpalm naar boven</b> midden op het papier. Houd je <b>vingers tegen elkaar</b> en je <b>duim langs je hand</b>, zodat er weinig donkere spleten ontstaan.</li>
+<li>Zorg voor <b>helder, gelijkmatig licht</b> en beperk schaduwen. Vermijd reflecties.</li>
 </ol>
 <div class="tips">Tip: maak twee of drie foto’s, leg je hand telkens opnieuw neer en vergelijk de uitkomsten.</div></section>
 
@@ -469,7 +478,7 @@ function runMeasurement(){const q=order(pts),dist=(a,b)=>Math.hypot(a[0]-b[0],a[
   // Niet de gevoeligheidsbediening verbergen: anders is herstel onmogelijk.
   $('sensw').hidden=false;
   $('analysestatus').textContent='Voorlopige handcontour — polsgrens nog niet herkend. Nog geen geldige meting.';
-  $('bandmsg').textContent='De paarse selectie is voorlopig en kan ook de pols bevatten. Het elastiekje is nog niet herkend. Stel de gevoeligheid bij of maak een nieuwe foto. Er wordt nog geen oppervlakte berekend of opgeslagen.';
+  $('bandmsg').textContent='Geen meting: de polsgrens is niet herkend. Een paarse handcontour alleen is onvoldoende. Gebruik een goed zichtbaar zwart elastiekje, fotografeer recht van boven op circa 50 cm en laat het A4 bijna het hele beeld vullen. Stel zo nodig de gevoeligheid bij of maak een nieuwe foto. Er wordt geen oppervlakte berekend of opgeslagen.';
   draw();return;
  }
  bandPts=detected.pair;bandEdge=detected.edge;
