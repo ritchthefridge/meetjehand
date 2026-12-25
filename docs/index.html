@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Handoppervlak meten</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Public+Sans:wght@400;600&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+--bg:#f5f6f2;--surf:#fff;--ink:#1c2733;--mut:#5b6773;--line:#d5dad4;--acc:#0e6b63;--accb:#d9efec;--warn:#a8402a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12181d;--surf:#1a2229;--ink:#e8edf0;--mut:#9aa7b1;--line:#2c3740;--acc:#5fc4b8;--accb:#183c39;--warn:#ec8a74}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12181d;--surf:#1a2229;--ink:#e8edf0;--mut:#9aa7b1;--line:#2c3740;--acc:#5fc4b8;--accb:#183c39;--warn:#ec8a74}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Public Sans",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:20px 16px 48px}
+h1{font:700 clamp(28px,7vw,40px)/1.1 "Bricolage Grotesque",Georgia,serif;margin:8px 0 6px}
+h2{font:700 20px/1.2 "Bricolage Grotesque",Georgia,serif;margin:0 0 10px}
+p{margin:0 0 10px}.mut{color:var(--mut)}
+section{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:18px;margin:16px 0}
+ol{margin:0;padding-left:22px}li{margin:0 0 8px}
+.tips{margin-top:12px;padding:12px 14px;background:var(--accb);border-radius:8px;font-size:15px}
+button,.btn{font:600 16px "Public Sans",sans-serif;background:var(--acc);color:var(--bg);border:0;border-radius:8px;padding:12px 18px;cursor:pointer;display:inline-block}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=text]{font:inherit;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+canvas{width:100%;height:auto;display:block;border-radius:8px;touch-action:none;background:#000}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.res{font:700 clamp(44px,13vw,72px)/1 "Bricolage Grotesque",Georgia,serif;color:var(--acc);margin:6px 0}
+.res small{font-size:.4em;font-weight:500;color:var(--mut)}
+.warn{color:var(--warn);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+[hidden]{display:none!important}
+input[type=range]{width:100%;accent-color:var(--acc)}
+
+.topline,.grouphead{display:flex;align-items:center;justify-content:space-between;gap:10px}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--acc)}button.small{font-size:12px;padding:9px 10px}.grouphead h2{margin:4px 0 0}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}.stats>div{background:var(--accb);border-radius:10px;padding:11px 7px;text-align:center}.stats strong{display:block;font-size:clamp(17px,4vw,25px);line-height:1.2;color:var(--acc)}.stats span{display:block;font-size:11px;color:var(--mut);margin-top:5px}#chartcontrols{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}#bins{font:inherit;border:1px solid var(--line);background:var(--surf);color:var(--ink);padding:8px;border-radius:8px}#benchchart svg{display:block;max-width:100%}.footnote{font-size:12px;margin-top:10px}#group{scroll-margin-top:20px}code{font-size:.95em}button:disabled{opacity:.5;cursor:not-allowed}
+.reference-actions{margin:12px 0 8px;display:flex;gap:8px;flex-wrap:wrap}.reference-note{font-size:13px;line-height:1.55;margin-top:10px}.reference-note a{color:var(--acc)}.voorbeeld{margin:8px 0 18px}.voorbeeld img{display:block;width:100%;max-height:460px;object-fit:contain;object-position:center;border-radius:10px;background:var(--bg)}.voorbeeld figcaption{font-size:13px;color:var(--mut);line-height:1.5;margin-top:7px}.topline button{white-space:normal;text-align:center}
+</style></head><body><main>
+<div class="topline"><span class="eyebrow">MEET JE HAND</span><button class="sec small" id="viewbench" type="button">Bekijk alle resultaten</button></div>
+<h1>Hoe groot is jouw hand?</h1>
+<p class="mut">Leg je hand op een vel A4-papier, maak een foto en je krijgt de oppervlakte in cm². Bij zorgvuldig fotograferen streven we naar een meetafwijking van ongeveer 5%; dit is een indicatie, geen gegarandeerde of wetenschappelijk gevalideerde nauwkeurigheid. Je foto blijft op je eigen telefoon. Je ziet direct je meting, kunt deze bewaren of delen en kunt vrijwillig meedoen aan het groepshistogram.</p>
+
+<section id="instr"><h2>Zo maak je de foto</h2>
+<figure class="voorbeeld"><img src="voorbeeld-hand.jpg" alt="Hand met zwart elastiekje bij de overgang tussen handpalm en pols, midden op een wit A4-vel." loading="eager" width="880" height="1200"><figcaption>Voorbeeld: plaats je hand midden op het papier. Het donkere elastiekje markeert de meetgrens bij de overgang van hand naar pols.</figcaption></figure>
+<ol>
+<li><strong>Leg een wit A4-vel plat op een donkere, egale ondergrond. Houd je telefoon zo recht mogelijk op ongeveer 50 cm boven het papier. Zoom zo nodig in of uit totdat het hele A4, inclusief de vier hoeken en een smalle rand van de ondergrond, in beeld is.</strong></li>
+<li>Leg je hand <b>met de handpalm naar boven</b> op het papier. Houd je <b>vingers tegen elkaar</b> en je <b>duim langs je hand</b>, zodat er weinig donkere spleten ontstaan.</li>
+<li>Leg je hand <b>midden op het A4-vel</b>. Gebruik een goed zichtbaar <b>elastiekje</b>, bij voorkeur zwart als je huid blank is of wit als je huid donker is, en schuif deze op tot het smalste gedeelte van je pols, direct onder de handpalm. Zorg dat het elastiekje helemaal zichtbaar is.</li>
+<li>Zorg voor <b>helder, gelijkmatig licht</b> en beperk schaduwen. Gebruik eventueel de flits van je telefoon.</li>
+</ol>
+<div class="tips">Tip: maak twee of drie foto’s, leg je hand telkens opnieuw neer en vergelijk de uitkomsten.</div></section>
+
+<section><h2>Jouw foto</h2>
+<div class="row" style="margin-top:0"><button id="shoot">Maak een foto</button><button class="sec" id="gal">Kies uit galerij</button></div><input type="file" id="file" accept="image/*" hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<div id="work" hidden>
+<p id="step" class="mut" style="margin-top:12px"></p>
+<canvas id="cv"></canvas>
+<p id="cornerhelp" class="mut" style="font-size:13px;margin:7px 0 0">A4-hoeken bijstellen? Raak het scherm <b>naast</b> een geel hoekpunt aan en sleep. In het vergrootglas zie je de exacte positie.</p>
+<div id="sensw" hidden style="margin-top:10px"><label for="sens" class="mut" style="display:block;font-size:14px">Handherkenning bijstellen: naar links vult ontbrekende handranden aan; naar rechts verwijdert overtollige selectie. Controleer de zwarte contour.</label>
+<input type="range" id="sens" min="0" max="100" value="40" step="1" aria-label="Gevoeligheid handherkenning" style="margin-top:5px"></div>
+<div class="row"><button class="sec" id="reset">Hoeken zelf aantikken</button><button class="sec" id="newp">Nieuwe foto maken</button></div><p id="bandmsg" class="mut" style="margin-top:8px" aria-live="polite"></p>
+</div></section>
+
+<section id="out" hidden><h2>Resultaat</h2>
+<div class="res"><span id="area">–</span> <small>cm²</small></div>
+<p class="mut" style="margin:0 0 8px">Zo ziet je resultaat eruit, met een raster van 1 cm. Controleer de zwarte buitencontour: de paarse hand moet stoppen bij de bovenrand van het donkere elastiekje. Controleer of het elastiekje zelf buiten het paarse vlak blijft. Maak bij twijfel een nieuwe foto.</p><canvas id="pv"></canvas>
+<p class="mut" id="marg"></p><p class="warn" id="warn"></p>
+<div style="margin-top:14px"><label for="nm" class="mut">Jouw naam (komt op de PDF)</label>
+<input type="text" id="nm" autocomplete="given-name" placeholder="Bijvoorbeeld Anna"></div>
+<div id="cons" style="margin-top:14px"><label for="sx" class="mut">Geslacht (voor de vergelijking)</label><select id="sx" style="font:inherit;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%"><option value="">Maak een keuze</option><option>Man</option><option>Vrouw</option><option>Anders</option><option>Zeg ik liever niet</option></select></div><div class="row"><button id="shp">Deel PDF via WhatsApp</button><button class="sec" id="dlj">Download JPG</button><button class="sec" id="dlp">Download PDF</button><button class="sec" id="newp2">Nieuwe foto maken</button></div>
+<p id="msg" class="mut" style="margin-top:10px"></p></section>
+
+<section id="bench" hidden><h2>Doe mee aan het groepsresultaat</h2>
+<p class="mut">Wil je dat je handoppervlak en geslacht worden opgenomen in een staafdiagram waaruit blijkt hoe jouw handformaat zich verhoudt tot dat van de andere deelnemers? Dat is vrijwillig. In het staafdiagram staan alleen handoppervlak en geslacht, geen namen en geen foto. Je naam wordt alleen bewaard om dubbele inzendingen te voorkomen en om je gegevens te kunnen verwijderen als je daarom vraagt. De vrijwillig ingezonden gegevens worden opgeslagen via Cloudflare. Bij het insturen gebruikt Cloudflare Turnstile technische browsergegevens om automatische inzendingen tegen te gaan. Wil je later weer uit de lijst? Laat het weten via degene die je de link stuurde.</p>
+<div class="row"><button id="bja">Ja, neem mijn resultaat op</button><button class="sec" id="bnee">Nee, liever niet</button></div>
+<div id="turnstile-box" hidden style="margin-top:12px"></div>
+<p id="bmsg" class="mut" style="margin-top:10px" aria-live="polite"></p></section>
+<section id="group"><div class="grouphead"><div><span class="eyebrow">GROEPSRESULTATEN</span><h2>Hoe groot zijn onze handen?</h2></div><button class="sec small" id="refresh" type="button">Vernieuwen</button></div><p class="mut">De verdeling van handoppervlakken, zonder namen of foto’s. Horizontaal: handoppervlakte. Verticaal: het percentage binnen iedere groep.</p><div class="stats" id="stats" hidden><div><strong id="statn">–</strong><span>deelnemers</span></div><div><strong id="statavg">–</strong><span>gemiddelde cm²</span></div><div><strong id="statrange">–</strong><span>bereik cm²</span></div></div><div class="reference-actions"><button id="refswitch" class="sec" type="button" aria-pressed="false">Toon wetenschappelijke referentie</button></div><div id="benchchart" aria-live="polite"><p class="mut">Groepsresultaten laden…</p></div><p class="mut footnote">De grafiek wordt opgehaald uit de ontvangen en geverifieerde inzendingen. Vernieuw de grafiek om recente metingen te bekijken. Er worden geen namen of foto’s getoond.</p></section>
+
+
+
+</main>
+<script>
+const A4=[21,29.7];let lastHH,lastPW,lastPH,lastMask,img=null,pts=[],drag=-1,mask=null,W=0,H=0,last=null;
+let cornerPointerStart=null,cornerPointStart=null,cornerFinger=null;
+let bandPts=null,bandEdge=null;
+// Negeer verouderde asynchrone foto-imports wanneer intussen een nieuwe
+// foto is gekozen; voorkom dat een vorige analyse de nieuwe overschrijft.
+let photoGeneration=0;
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
+const off=document.createElement('canvas'),base=document.createElement('canvas');
+async function laadFoto(f){
+ if(!f)return;
+ const generation=++photoGeneration;
+ clearTimeout($('sens').t);
+ // Begin voor elke foto met een schone toestand. De gevoeligheidsinstelling
+ // blijft behouden; die hoort bij de bediening, niet bij de vorige foto.
+ img=null;pts=[];mask=null;last=null;lastHH=null;lastPW=null;lastPH=null;lastMask=null;bandPts=null;bandEdge=null;drag=-1;cornerPointerStart=null;cornerPointStart=null;cornerFinger=null;auto=false;
+ $('sens').value='40';
+ $('work').hidden=true;$('out').hidden=true;$('bench').hidden=true;$('sensw').hidden=true;
+ $('bandmsg').textContent='';$('msg').textContent='';$('step').textContent='Foto wordt verwerkt…';
+ try{
+  let b;
+  try{b=await createImageBitmap(f,{imageOrientation:'from-image'})}
+  catch(_){b=await new Promise((resolve,reject)=>{const i=new Image();const url=URL.createObjectURL(f);i.onload=()=>{URL.revokeObjectURL(url);resolve(i)};i.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Foto niet te openen'))};i.src=url})}
+  if(generation!==photoGeneration){if(b.close)b.close();return}
+  const s=Math.min(1,1500/Math.max(b.width,b.height));W=Math.round(b.width*s);H=Math.round(b.height*s);
+  if(!W||!H)throw Error('Ongeldige afmetingen van de foto');
+  cv.width=W;cv.height=H;ctx.drawImage(b,0,0,W,H);img=ctx.getImageData(0,0,W,H);
+  if(b.close)b.close();off.width=W;off.height=H;base.width=W;base.height=H;
+  base.getContext('2d').putImageData(img,0,0);$('work').hidden=false;
+  let q=null;try{q=detectPaper()}catch(err){console.warn('A4-detectie:',err)}
+  if(q){pts=q;auto=true;draw();stepText();run()}
+  else{draw();stepText();$('bandmsg').textContent='Tik de vier papierhoeken aan. Daarna probeert de app de hand opnieuw te herkennen.'}
+ }catch(err){if(generation!==photoGeneration)return;console.error('Foto laden:',err);$('work').hidden=true;$('msg').textContent='Deze foto kon niet worden verwerkt. Probeer dezelfde foto opnieuw, of kies een andere afbeelding.'}
+}
+$('file').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';laadFoto(f)};
+$('cam').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';laadFoto(f)};
+$('shoot').onclick=()=>$('cam').click();$('gal').onclick=()=>$('file').click();
+const names=['linksboven','rechtsboven','rechtsonder','linksonder'];
+let auto=false;
+function stepText(){$('step').textContent=pts.length<4?'Het papier is niet automatisch gevonden. Tik op de vier hoeken van het papier. Een verborgen hoek mag je schatten.':(auto?'Het papier is automatisch herkend. Staan de gele punten precies op de hoeken van het papier? Sleep ze anders naar de juiste plek.':'Controleer of de vier punten precies op de papierhoeken staan. Sleep een punt om het bij te stellen.')}
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+// Verplaats een papierhoek vanuit een aanraakplek naast het punt. De initiële
+// offset blijft behouden: geen sprong onder de vinger op pointerdown.
+cv.onpointerdown=e=>{
+ if(!img)return;
+ const p=pos(e),rect=cv.getBoundingClientRect();
+ const pixPerCss=W/rect.width;
+ const hitRadius=65*pixPerCss; // ca. 65 schermpixels, i.p.v. een klein kruisje
+ let k=-1,d=hitRadius;
+ pts.forEach((q,i)=>{const t=Math.hypot(q[0]-p[0],q[1]-p[1]);if(t<d){d=t;k=i}});
+ if(k>=0){
+  drag=k;cornerPointerStart=p;cornerPointStart=[...pts[k]];cornerFinger=p;
+  cv.setPointerCapture(e.pointerId);draw();
+ }else if(pts.length<4){
+  pts.push(p);stepText();draw();
+  if(pts.length===4){$('bandmsg').textContent='A4-hoeken ingesteld; de hand wordt opnieuw geanalyseerd.';run()}
+ }
+};
+cv.onpointermove=e=>{
+ if(drag<0||!cornerPointerStart||!cornerPointStart)return;
+ const p=pos(e);cornerFinger=p;
+ pts[drag]=[
+  Math.max(0,Math.min(W-1,cornerPointStart[0]+p[0]-cornerPointerStart[0])),
+  Math.max(0,Math.min(H-1,cornerPointStart[1]+p[1]-cornerPointerStart[1]))
+ ];
+ draw();
+};
+function endCornerDrag(){
+ if(drag<0)return;
+ drag=-1;cornerPointerStart=null;cornerPointStart=null;cornerFinger=null;
+ if(pts.length===4){$('bandmsg').textContent='A4-hoeken ingesteld; de hand wordt opnieuw geanalyseerd.';run()}
+ else draw();
+}
+cv.onpointerup=endCornerDrag;
+cv.onpointercancel=()=>{drag=-1;cornerPointerStart=null;cornerPointStart=null;cornerFinger=null;draw()};
+$('reset').onclick=()=>{clearTimeout($('sens').t);auto=false;pts=[];mask=null;bandPts=null;bandEdge=null;last=null;$('sensw').hidden=true;$('out').hidden=true;$('bench').hidden=true;$('bandmsg').textContent='Tik de vier A4-hoeken aan, in willekeurige volgorde.';stepText();draw()};
+function draw(){ctx.putImageData(img,0,0);if(mask)ctx.drawImage(off,0,0);
+ const u=W/700;ctx.lineWidth=2*u;ctx.strokeStyle='#ffd400';
+ if(pts.length>1){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));if(pts.length==4)ctx.closePath();ctx.stroke()}
+ if(drag>=0&&pts[drag]){
+  const p=pts[drag],finger=cornerFinger||p;
+  const pixPerCss=W/cv.getBoundingClientRect().width;
+  const r=65*pixPerCss,z=4; // groot, helder vergrootglas
+  // Toon het vergrootglas boven de vinger. Bij de bovenrand kiezen we onder.
+  let lx=Math.max(r+3,Math.min(W-r-3,finger[0]));
+  let ly=finger[1]-125*pixPerCss;
+  if(ly<r+3)ly=finger[1]+125*pixPerCss;
+  ly=Math.max(r+3,Math.min(H-r-3,ly));
+  const sourceRadius=r/z;
+  ctx.save();ctx.beginPath();ctx.arc(lx,ly,r,0,Math.PI*2);ctx.clip();
+  ctx.drawImage(base,p[0]-sourceRadius,p[1]-sourceRadius,sourceRadius*2,sourceRadius*2,lx-r,ly-r,2*r,2*r);
+  ctx.restore();
+  ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=3*pixPerCss;ctx.beginPath();ctx.arc(lx,ly,r,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#292929';ctx.lineWidth=4*pixPerCss;ctx.beginPath();ctx.moveTo(lx-r*.24,ly);ctx.lineTo(lx+r*.24,ly);ctx.moveTo(lx,ly-r*.24);ctx.lineTo(lx,ly+r*.24);ctx.stroke();
+  ctx.strokeStyle='#ffda00';ctx.lineWidth=2*pixPerCss;ctx.beginPath();ctx.moveTo(lx-r*.24,ly);ctx.lineTo(lx+r*.24,ly);ctx.moveTo(lx,ly-r*.24);ctx.lineTo(lx,ly+r*.24);ctx.stroke();ctx.restore();
+  // Duidelijke markering van de gekozen hoek op de niet-ingezoomde foto.
+  ctx.save();ctx.strokeStyle='#151515';ctx.lineWidth=4*pixPerCss;ctx.beginPath();ctx.arc(p[0],p[1],12*pixPerCss,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#ffda00';ctx.lineWidth=2*pixPerCss;ctx.beginPath();ctx.arc(p[0],p[1],12*pixPerCss,0,Math.PI*2);ctx.stroke();ctx.restore();
+ }
+ pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(p[0],p[1],9*u,0,7);ctx.fillStyle='rgba(255,212,0,.35)';ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(p[0],p[1],1.5*u,0,7);ctx.fillStyle='#ffd400';ctx.fill()})}
+function detectPaper(){
+ const f=Math.max(1,Math.round(Math.max(W,H)/450)),sw=Math.floor(W/f),sh=Math.floor(H/f),n=sw*sh,d=img.data,V=new Uint8Array(n),ok=new Uint8Array(n),hist=new Array(256).fill(0);let tot=0;
+ for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){const i=(y*f*W+x*f)*4,r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),s=mx?(mx-mn)/mx:0;
+  V[y*sw+x]=mx;if(!(r-g>=25&&s>=.24)&&s<.3){ok[y*sw+x]=1;hist[mx]++;tot++}}
+ const P=[],S=[];let p=0,s=0;for(let k=0;k<256;k++){p+=hist[k];s+=k*hist[k];P[k]=p;S[k]=s}
+ let b1=0,t1=128;for(let k=1;k<255;k++){const w0=P[k],w1=tot-w0;if(!w0||!w1)continue;const v=S[k]*S[k]/w0+(S[255]-S[k])*(S[255]-S[k])/w1;if(v>b1){b1=v;t1=k}}
+ let b2=0,ta=t1,tb=t1;for(let a=1;a<254;a++)for(let c=a+1;c<255;c++){const w0=P[a],w1=P[c]-P[a],w2=tot-P[c];if(!w0||!w1||!w2)continue;
+  const v=S[a]*S[a]/w0+(S[c]-S[a])*(S[c]-S[a])/w1+(S[255]-S[c])*(S[255]-S[c])/w2;if(v>b2){b2=v;ta=a;tb=c}}
+ const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let best=null;
+ for(const t of new Set([t1,ta,tb])){
+  let m=new Uint8Array(n);for(let k=0;k<n;k++)m[k]=ok[k]&&V[k]>t?1:0;m=morph(morph(m,sw,sh,2,0),sw,sh,2,1);
+  const lab=new Int32Array(n),st=new Int32Array(n);let bl=0,bc=0,c=0;
+  for(let s0=0;s0<n;s0++){if(!m[s0]||lab[s0])continue;c++;let sp=0,cnt=0;st[sp++]=s0;lab[s0]=c;
+   while(sp){const q=st[--sp];cnt++;const x=q%sw,y=(q-x)/sw;for(const[nx,ny]of[[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){if(nx<0||ny<0||nx>=sw||ny>=sh)continue;const k=ny*sw+nx;if(m[k]&&!lab[k]){lab[k]=c;st[sp++]=k}}}
+   if(cnt>bc){bc=cnt;bl=c}}
+  if(!bl)continue;
+  let tl=[0,0,1e9],tr=[0,0,-1e9],br=[0,0,-1e9],bo=[0,0,1e9];
+  for(let k=0;k<n;k++){if(lab[k]!=bl)continue;const x=k%sw,y=(k-x)/sw;
+   if(x+y<tl[2])tl=[x,y,x+y];if(x-y>tr[2])tr=[x,y,x-y];if(x+y>br[2])br=[x,y,x+y];if(x-y<bo[2])bo=[x,y,x-y]}
+  const q=[tl,tr,br,bo].map(p=>[p[0],p[1]]);let ar=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];ar+=a[0]*b[1]-b[0]*a[1]}ar=Math.abs(ar)/2;
+  const w1=(dd(q[0],q[1])+dd(q[3],q[2]))/2,h1=(dd(q[0],q[3])+dd(q[1],q[2]))/2,ra=Math.max(w1,h1)/Math.min(w1,h1),fill=bc/ar;
+  const nb=q.filter(p=>p[0]<.01*sw||p[1]<.01*sh||p[0]>.99*sw||p[1]>.99*sh).length;
+  if(ar<.12*n||ra<1.15||ra>1.85||fill>1.02||nb>=2)continue;
+  if(!best||fill>best.fill)best={fill,q:q.map(p=>[p[0]*f+f/2,p[1]*f+f/2])}}
+ return best?best.q:null}
+
+function order(p){const s=p.map(q=>q[0]+q[1]),d=p.map(q=>q[0]-q[1]);
+ return[p[s.indexOf(Math.min(...s))],p[d.indexOf(Math.max(...d))],p[s.indexOf(Math.max(...s))],p[d.indexOf(Math.min(...d))]]}
+function homog(dst,src){const M=[];for(let i=0;i<4;i++){const[X,Y]=dst[i],[x,y]=src[i];
+ M.push([X,Y,1,0,0,0,-x*X,-x*Y,x]);M.push([0,0,0,X,Y,1,-y*X,-y*Y,y])}
+ for(let c=0;c<8;c++){let m=c;for(let r=c+1;r<8;r++)if(Math.abs(M[r][c])>Math.abs(M[m][c]))m=r;[M[c],M[m]]=[M[m],M[c]];
+  for(let r=0;r<8;r++)if(r!=c){const f=M[r][c]/M[c][c];for(let k=c;k<9;k++)M[r][k]-=f*M[c][k]}}
+ return M.map((r,i)=>r[8]/r[i])}
+function morph(m,w,h,r,dil){const t=new Uint8Array(m.length),o=new Uint8Array(m.length),v=dil?1:0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let a=!v;for(let k=-r;k<=r;k++){const xx=x+k;if(xx<0||xx>=w)continue;if(m[y*w+xx]==v){a=v;break}}t[y*w+x]=a}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let a=!v;for(let k=-r;k<=r;k++){const yy=y+k;if(yy<0||yy>=h)continue;if(t[yy*w+x]==v){a=v;break}}o[y*w+x]=a}
+ return o}
+function segment(q){const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]);
+ const x0=Math.max(0,Math.floor(Math.min(...xs))),x1=Math.min(W-1,Math.ceil(Math.max(...xs))),y0=Math.max(0,Math.floor(Math.min(...ys))),y1=Math.min(H-1,Math.ceil(Math.max(...ys)));
+ const w=x1-x0+1,h=y1-y0+1,d=img.data;let m=new Uint8Array(w*h);
+ // De vorige versies hadden hier een VASTE grens r-g<25. Daardoor kon de
+ // gevoeligheidsschuif de bleke huidpixels langs de handrand nooit terughalen.
+ // Ruimer bedieningsbereik: links herkenning van lichtgekleurde huidranden,
+ // rechts strengere achtergrondscheiding. Start op 40 van 100, zodat
+ // er voldoende correctieruimte aan beide kanten is.
+ // De oude linkeraanslag (5%) werd tevens begrensd door r-g >= 4.
+ // Nieuwe ondergrens: 0,8% verzadiging, r-g >= 0; dit kan bij weinig
+ // contrast ook papier selecteren: beoordeel daarom altijd de zwarte contour.
+ const slider=Math.max(0,Math.min(100,Number($('sens').value)));
+ const t=slider/100;
+ const satThreshold=slider<=40 ? 0.008+(slider/40)*0.037
+                               : 0.045+((slider-40)/60)*0.405;
+ const redGap=slider<=40 ? Math.round((slider/40)*3)
+                         : Math.round(3+((slider-40)/60)*42);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((y+y0)*W+x+x0)*4,r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+  if(mx<40||(mx-mn)/mx<satThreshold||r-g<redGap)continue;let hu;const dd=mx-mn;
+  if(mx==r)hu=60*(((g-b)/dd+6)%6);else if(mx==g)hu=60*((b-r)/dd+2);else hu=60*((r-g)/dd+4);
+  if(hu<40||hu>330)m[y*w+x]=1}
+ m=morph(morph(m,w,h,6,1),w,h,6,0);m=morph(morph(m,w,h,4,0),w,h,4,1);
+ const lab=new Int32Array(w*h),st=new Int32Array(w*h);let best=0,bl=0,n=0;
+ for(let s=0;s<w*h;s++){if(!m[s]||lab[s])continue;n++;let sp=0,c=0;st[sp++]=s;lab[s]=n;
+  while(sp){const p=st[--sp];c++;const x=p%w,y=(p-x)/w;
+   for(const[nx,ny]of[[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){if(nx<0||ny<0||nx>=w||ny>=h)continue;const k=ny*w+nx;if(m[k]&&!lab[k]){lab[k]=n;st[sp++]=k}}}
+  if(c>best){best=c;bl=n}}
+ const o=new Uint8Array(w*h);for(let s=0;s<w*h;s++)o[s]=lab[s]==bl&&bl?1:0;
+ const bg=new Uint8Array(w*h);let sp=0;const push=k=>{if(!o[k]&&!bg[k]){bg[k]=1;st[sp++]=k}};
+ for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}
+ while(sp){const p=st[--sp],x=p%w,y=(p-x)/w;if(x>0)push(p-1);if(x<w-1)push(p+1);if(y>0)push(p-w);if(y<h-1)push(p+w)}
+ for(let s=0;s<w*h;s++)if(!bg[s])o[s]=1;
+ const full=new Uint8Array(W*H);for(let y=0;y<h;y++)for(let x=0;x<w;x++)full[(y+y0)*W+x+x0]=o[y*w+x];return full}
+// Detecteer alleen een lange donkere of blauw/paarse markering bij de pols.
+// Bij twijfel is handmatig aanwijzen verplicht: geen automatische A4-afkapgrens.
+function detectBand(m){
+ let x0=W,y0=H,x1=0,y1=0,n=0;
+ for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(m[y*W+x]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);n++}
+ if(n<100||x1-x0<35||y1-y0<50)return null;
+ const width=x1-x0,depth=y1-y0,d=img.data;
+ const xa=Math.max(0,Math.round(x0-width*.10)),xb=Math.min(W-1,Math.round(x1+width*.10));
+ const ya=Math.max(0,Math.round(y0+depth*.62)),yb=Math.min(H-1,Math.round(y1+depth*.10));
+ // Op lagere resolutie zoeken we aaneengesloten lintsegmenten, niet losse donkere rimpels.
+ const f=2,ww=Math.floor((xb-xa)/f)+1,hh=Math.floor((yb-ya)/f)+1,bin=new Uint8Array(ww*hh);
+ for(let j=0;j<hh;j++)for(let i=0;i<ww;i++){
+  const x=xa+i*f,y=ya+j*f,k=(y*W+x)*4,r=d[k],g=d[k+1],b=d[k+2],hi=Math.max(r,g,b),lo=Math.min(r,g,b);
+  const darkness=hi<95;
+  // donkere blauwe en paarse elastiekjes, duidelijk anders dan rode/roze huid
+  const blue=(b>r*1.12&&b>g*1.04&&b-g>14&&hi<220);
+  const purple=(r>g*1.22&&b>g*1.25&&b>r*.65&&hi<210);
+  const skinNearby=m[Math.max(0,y-12)*W+x]||m[Math.min(H-1,y+12)*W+x]||m[y*W+x];
+  if(skinNearby&&(darkness||blue||purple))bin[j*ww+i]=1;
+ }
+ const visited=new Uint8Array(bin.length),stack=new Int32Array(bin.length);let winner=null;
+ for(let p=0;p<bin.length;p++){
+  if(!bin[p]||visited[p])continue;
+  let sp=0,count=0,minX=ww,maxX=0,minY=hh,maxY=0,sx=0,sy=0,sxx=0,sxy=0;
+  stack[sp++]=p;visited[p]=1;
+  while(sp){const v=stack[--sp],x=v%ww,y=(v-x)/ww;count++;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+   for(const next of [x>0?v-1:-1,x<ww-1?v+1:-1,y>0?v-ww:-1,y<hh-1?v+ww:-1])if(next>=0&&bin[next]&&!visited[next]){visited[next]=1;stack[sp++]=next}
+  }
+  let span=(maxX-minX)*f,thick=(maxY-minY)*f;
+  if(span<width*.33||thick>span*.52||count<Math.max(12,span/f*.23))continue;
+  const meanY=sy/count;const midY=ya+meanY*f;
+  // lijn moet zich bij de onderzijde van de hand bevinden
+  if(midY<y0+depth*.61||midY>y1+depth*.12)continue;
+  const score=span-2*thick;
+  if(!winner||score>winner.score){let den=count*sxx-sx*sx,slope=Math.abs(den)>1e-4?(count*sxy-sx*sy)/den:0,inter=(sy-slope*sx)/count;
+    winner={score,start:[xa+minX*f,ya+(inter+slope*minX)*f],end:[xa+maxX*f,ya+(inter+slope*maxX)*f]};}
+ }
+ return winner?[winner.start,winner.end]:null;
+}
+// Tweede herkenningspoging voor foto’s waarbij de zwarte band niet één
+// aaneengesloten component vormt (bijvoorbeeld door glans of schaduw).
+// Alleen een duidelijke, brede donkere strook vlak onder de hand is geldig.
+function detectBandFallback(m){
+ let x0=W,y0=H,x1=0,y1=0,n=0;
+ for(let y=0;y<H;y+=3)for(let x=0;x<W;x+=3)if(m[y*W+x]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);n++}
+ if(n<120||x1-x0<45||y1-y0<65)return null;
+ const d=img.data,width=x1-x0,height=y1-y0;
+ const lowY=Math.max(1,Math.floor(y0+height*.71)),highY=Math.min(H-2,Math.ceil(y1+height*.13));
+ let best=null;
+ for(let y=lowY;y<=highY;y+=2){
+  let hits=[],start=Math.max(0,Math.floor(x0+width*.12)),end=Math.min(W-1,Math.ceil(x1-width*.12));
+  for(let x=start;x<=end;x+=2){
+   let dark=0;
+   for(let k=-1;k<=1;k++){const idx=((y+k)*W+x)*4;
+    if(Math.max(d[idx],d[idx+1],d[idx+2])<105)dark++}
+   const nearby=m[Math.max(0,y-17)*W+x]||m[Math.max(0,y-34)*W+x]||m[y*W+x];
+   if(dark>=2&&nearby)hits.push(x);
+  }
+  if(hits.length<Math.max(10,width*.11))continue;
+  const span=hits[hits.length-1]-hits[0],density=hits.length/(span/2+1);
+  if(span<width*.35||density<.42)continue;
+  const score=span*density-2*Math.abs(y-(y0+height*.98));
+  if(!best||score>best.score)best={score,y,left:hits[0],right:hits[hits.length-1]};
+ }
+ return best?[[best.left,best.y],[best.right,best.y]]:null;
+}
+// Laatste, gecontroleerde herkenningsroute voor een dun zwart elastiek.
+// Zoek een doorlopende donkere strook dwars over de pols, ook wanneer de
+// arm onder het A4 de segmentatie verlengt. Beperk zoeken tot het onderste
+// gedeelte van de herkende hand; eis een zichtbare huidzone direct erboven.
+function detectThinBlackElastic(m){
+ let x0=W,y0=H,x1=-1,y1=-1,n=0;
+ for(let y=0;y<H;y+=3)for(let x=0;x<W;x+=3)if(m[y*W+x]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);n++}
+ if(n<150||x1-x0<65||y1-y0<100)return null;
+ const d=img.data,wd=x1-x0,ht=y1-y0;
+ const left=Math.max(1,Math.round(x0+wd*.24)),right=Math.min(W-2,Math.round(x1-wd*.24));
+ const lo=Math.max(35,Math.round(y0+ht*.59)),hi=Math.min(H-35,Math.round(y1+ht*.14));
+ let best=null;
+ for(let y=lo;y<hi;y+=3){
+  let hits=[],total=0;
+  for(let x=left;x<=right;x+=3){
+   let dark=0;
+   for(let dy=-2;dy<=2;dy+=2){let j=((y+dy)*W+x)*4;let l=Math.max(d[j],d[j+1],d[j+2]);if(l<125)dark++}
+   if(dark<2)continue;
+   let above=(y-27)*W+x,adj=0;
+   for(let yy=-5;yy<=5;yy+=5)if(m[above+yy*W])adj++;
+   if(!adj)continue;
+   hits.push(x);total++;
+  }
+  if(hits.length<Math.max(11,(right-left)/3*.28))continue;
+  const span=hits[hits.length-1]-hits[0],density=hits.length/(span/3+1);
+  if(span<wd*.29||density<.42)continue;
+  const score=span*density + total*.5;
+  if(!best||score>best.score)best={score,y,l:hits[0],r:hits[hits.length-1]};
+ }
+ if(!best)return null;
+ // Herbereken de elastiekpositie per kolom bij de lokale donkerste strook.
+ // Een rechte lijn is hier alleen de startschatting voor findUpperElasticEdge.
+ const pair=[[best.l,best.y],[best.r,best.y]];
+ return findUpperElasticEdge(pair)?pair:null;
+}
+// De enige meetgrens is de handzijdige (bovenste) rand van het elastiekje.
+// Volg de gebogen rand met een afzonderlijke hoogtemeting per kolom.
+// De grens is een rekenkundige afbakening; er wordt GEEN lijn getekend.
+function findUpperElasticEdge(pair){
+ const [a,b]=pair,d=img.data,dx=b[0]-a[0],dy=b[1]-a[1];
+ if(dx<25)return null;
+ const x0=Math.max(0,Math.ceil(a[0])),x1=Math.min(W-1,Math.floor(b[0]));
+ const radius=Math.max(9,Math.min(24,Math.round(W/67))), top=new Float32Array(x1-x0+1);
+ top.fill(NaN);let good=0;
+ for(let x=x0;x<=x1;x++){
+  const ymid=a[1]+(x-a[0])*dy/dx;
+  const lo=Math.max(0,Math.round(ymid-radius)),hi=Math.min(H-1,Math.round(ymid+radius));
+  let runs=[],first=-1;
+  for(let y=lo;y<=hi+1;y++){
+   let dark=false;
+   if(y<=hi){const k=(y*W+x)*4; const R=d[k],G=d[k+1],B=d[k+2];
+     dark=Math.max(R,G,B)<112 && (Math.max(R,G,B)-Math.min(R,G,B)<55 || Math.max(R,G,B)<70);
+   }
+   if(dark&&first<0)first=y;
+   if(!dark&&first>=0){if(y-first>=2 && y-first<radius*1.75)runs.push([first,y-1]);first=-1}
+  }
+  if(!runs.length)continue;
+  runs.sort((u,v)=>Math.abs((u[0]+u[1])/2-ymid)-Math.abs((v[0]+v[1])/2-ymid));
+  const [upper,lower]=runs[0];
+  if(Math.abs((upper+lower)/2-ymid)>radius*.68)continue;
+  top[x-x0]=upper;good++;
+ }
+ // Om toevallige donkere plekken of huidplooien niet als elastiekje te meten:
+ if(good<Math.max(14,(x1-x0)*.35))return null;
+ // Vul onderbrekingen met interpolatie tussen herkende elastiekrandpunten.
+ const known=[];for(let i=0;i<top.length;i++)if(Number.isFinite(top[i]))known.push(i);
+ if(known.length<2)return null;
+ for(let i=0;i<known[0];i++)top[i]=top[known[0]]-(known[0]-i)*dy/dx;
+ for(let i=known[known.length-1]+1;i<top.length;i++)top[i]=top[known[known.length-1]]+(i-known[known.length-1])*dy/dx;
+ for(let z=1;z<known.length;z++){
+  const l=known[z-1],r=known[z];for(let i=l+1;i<r;i++)top[i]=top[l]+(top[r]-top[l])*(i-l)/(r-l);
+ }
+ // Mediaanfilter beschermt tegen uitschieters, zonder het elastiekje recht te trekken.
+ const smooth=new Float32Array(top.length);
+ for(let i=0;i<top.length;i++){const vals=[];for(let j=Math.max(0,i-3);j<=Math.min(top.length-1,i+3);j++)vals.push(top[j]);vals.sort((u,v)=>u-v);smooth[i]=vals[Math.floor(vals.length/2)]}
+ return {x0,x1,top:smooth,first:smooth[0],last:smooth[smooth.length-1]};
+}
+function cutAtBand(m,edge){
+ const out=new Uint8Array(m.length),{x0,x1,top}=edge;
+ const slope=(edge.last-edge.first)/Math.max(1,x1-x0);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const boundary=x<x0?edge.first+(x-x0)*slope:x>x1?edge.last+(x-x1)*slope:top[x-x0];
+  if(m[y*W+x] && y<boundary)out[y*W+x]=1;
+ }
+ return out;
+}
+// Herken eerst bij de gekozen gevoeligheid. Als het elastiekje door een
+// foto-afhankelijke huidsegmentatie verdwijnt, zoek het nogmaals met twee
+// alternatieve huidmaskers; behoud daarbij de originele selectie en schuifstand.
+// Laat een mislukte detectie altijd herstelbaar met de schuif.
+function searchElastic(raw){
+ const find=m=>{
+  for(const f of [detectBand,detectBandFallback,detectThinBlackElastic]){
+   const pair=f(m);if(!pair)continue;
+   const edge=findUpperElasticEdge(pair);if(edge)return {pair,edge};
+  }
+  return null;
+ };
+ let match=find(raw);if(match)return match;
+ const slider=$('sens');const original=slider.value;
+ // Twee lichte extra zoekpogingen, alleen als de eerste detectie faalt.
+ const alternatives=Number(original)<=25?[40,65]:[20,65];
+ try{
+  for(const value of alternatives){
+   if(+original===value)continue;
+   slider.value=String(value);
+   const candidate=segment(order(pts));
+   match=find(candidate);if(match)return match;
+  }
+ }finally{slider.value=original}
+ return null;
+}
+function run(){if(!img||pts.length<4)return;
+ try {runMeasurement()}catch(err){console.error('Handmeting:',err);last=null;mask=null;$('out').hidden=true;$('bench').hidden=true;$('sensw').hidden=false;$('bandmsg').textContent='De analyse is onderbroken. Corrigeer de gele A4-hoeken of probeer de gevoeligheidsschuif; de meting wordt automatisch opnieuw uitgevoerd.';draw()}
+}
+function runMeasurement(){const q=order(pts),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const aw=(dist(q[0],q[1])+dist(q[3],q[2]))/2,ah=(dist(q[0],q[3])+dist(q[1],q[2]))/2;
+ const[pw,ph]=aw>ah?[A4[1],A4[0]]:A4;
+ const raw=segment(q),detected=searchElastic(raw);
+ if(!detected){
+  last=null;mask=null;bandPts=null;bandEdge=null;
+  $('out').hidden=true;$('bench').hidden=true;
+  // Niet de gevoeligheidsbediening verbergen: anders is herstel onmogelijk.
+  $('sensw').hidden=false;
+  $('bandmsg').textContent='De automatische herkenning van het elastiekje is nog niet gelukt. Controleer de gele A4-hoeken en verschuif de gevoeligheidsschuif. De app probeert bij iedere aanpassing automatisch opnieuw te meten.';
+  draw();return;
+ }
+ bandPts=detected.pair;bandEdge=detected.edge;
+ mask=cutAtBand(raw,bandEdge);$('bandmsg').textContent='De paarse selectie is aan de handzijde van het zwarte elastiekje begrensd. Controleer de zwarte contour.';const hh=homog([[0,0],[pw,0],[pw,ph],[0,ph]],q);
+ let c=0;const st=.05;for(let Y=st/2;Y<ph;Y+=st)for(let X=st/2;X<pw;X+=st){const z=hh[6]*X+hh[7]*Y+1,
+  x=Math.round((hh[0]*X+hh[1]*Y+hh[2])/z),y=Math.round((hh[3]*X+hh[4]*Y+hh[5])/z);
+  if(x>=0&&y>=0&&x<W&&y<H&&mask[y*W+x])c++}
+ const a=c*st*st;last=a;lastHH=hh;lastPW=pw;lastPH=ph;lastMask=mask;
+ const o=off.getContext('2d'),id=o.createImageData(W,H);
+ for(let i=0;i<W*H;i++)if(mask[i]){id.data[i*4]=145;id.data[i*4+1]=40;id.data[i*4+2]=230;id.data[i*4+3]=105}
+ // Zwarte binnencontour van circa twee schermpixels; alleen een visuele laag.
+ // De pixels in 'mask' en de oppervlakteberekening blijven ongewijzigd.
+ const cr=cv.getBoundingClientRect(),r=Math.max(1,Math.min(14,Math.round(2*W/Math.max(1,cr.width))));
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const p=y*W+x;if(!mask[p])continue;
+  if(x<r||y<r||x+r>=W||y+r>=H||!mask[p-r]||!mask[p+r]||!mask[p-r*W]||!mask[p+r*W]){
+   const k=p*4;id.data[k]=0;id.data[k+1]=0;id.data[k+2]=0;id.data[k+3]=255;
+  }
+ }
+ o.putImageData(id,0,0);draw();stepText();
+ const tot=Math.round(a);$('area').textContent=tot;
+ $('marg').textContent=`Indicatieve foutmarge (niet gevalideerd) ±${Math.max(3,Math.round(a*.04))} cm². Alleen de hand boven de handzijdige rand van het elastiekje telt mee. Controleer de zwarte contour vóór het insturen.`;
+ $('warn').textContent=(a<60||a>380)?'Deze waarde ziet er onwaarschijnlijk uit. Controleer of de vier hoeken kloppen en of het paarse gebied precies om je hand ligt.':'';
+ $('out').hidden=false;$('bench').hidden=false;$('bmsg').textContent='';$('bja').disabled=false;$('bnee').disabled=false;$('sensw').hidden=false;setTimeout(updPreview,40);$('msg').textContent=''}
+function txt(){const n=$('nm').value.trim()||'Onbekend';return`${n}${$('sx').value?' ('+$('sx').value+')':''}: handoppervlak ${Math.round(last)} cm²`}
+function makePrint(){const P=60,w=Math.round(lastPW*P),h=Math.round(lastPH*P),cp=document.createElement('canvas');cp.width=w;cp.height=h;const c=cp.getContext('2d'),od=c.createImageData(w,h),o=od.data,om=new Uint8Array(w*h),d=img.data,M=lastHH;let my=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=(x+.5)/P,Y=(y+.5)/P,z=M[6]*X+M[7]*Y+1,sx=(M[0]*X+M[1]*Y+M[2])/z,sy=(M[3]*X+M[4]*Y+M[5])/z,fx=sx-.5,fy=sy-.5,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,i=(y*w+x)*4;
+  const xa=Math.min(W-1,Math.max(0,x0)),xb=Math.min(W-1,Math.max(0,x0+1)),ya=Math.min(H-1,Math.max(0,y0)),yb=Math.min(H-1,Math.max(0,y0+1));
+  for(let k=0;k<3;k++)o[i+k]=(d[(ya*W+xa)*4+k]*(1-tx)+d[(ya*W+xb)*4+k]*tx)*(1-ty)+(d[(yb*W+xa)*4+k]*(1-tx)+d[(yb*W+xb)*4+k]*tx)*ty;o[i+3]=255;
+  const mx=Math.round(sx),my2=Math.round(sy);if(mx>=0&&my2>=0&&mx<W&&my2<H&&lastMask[my2*W+mx]){om[y*w+x]=1;if(y>my)my=y}}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;if(!om[p])continue;const i=p*4;o[i]=o[i]*.70+145*.30;o[i+1]=o[i+1]*.70+40*.30;o[i+2]=o[i+2]*.70+230*.30;
+  if(x<2||y<2||x>w-3||y>h-3||!om[p-2]||!om[p+2]||!om[p-2*w]||!om[p+2*w]){o[i]=0;o[i+1]=0;o[i+2]=0}}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const kx=Math.round(x/P),ky=Math.round(y/P),dx=Math.abs(x-kx*P),dy=Math.abs(y-ky*P);let a=0;
+  if(dx==0)a=.28;if(dy==0)a=Math.max(a,.28);if(dx<=1&&kx%5==0)a=.55;if(dy<=1&&ky%5==0)a=.55;if(!a)continue;const i=(y*w+x)*4;o[i]=o[i]*(1-a)+20*a;o[i+1]=o[i+1]*(1-a)+110*a;o[i+2]=o[i+2]*(1-a)+160*a}
+ c.putImageData(od,0,0);
+ c.font='20px sans-serif';c.fillStyle='#14469f';for(let i=5;i<lastPW;i+=5)c.fillText(i+' cm',i*P+4,22);for(let j=5;j<lastPH;j+=5)c.fillText(j+' cm',4,j*P+22);
+ const nm=$('nm').value.trim()||'Naam',F='"Public Sans",system-ui,sans-serif',cs=Math.round(P/2),gw=Math.ceil(w/cs),gh=Math.ceil(h/cs),I=new Int32Array((gw+1)*(gh+1)),occ=new Uint8Array(gw*gh);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(om[y*w+x])occ[Math.floor(y/cs)*gw+Math.floor(x/cs)]=1;
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)I[(y+1)*(gw+1)+x+1]=occ[y*gw+x]+I[y*(gw+1)+x+1]+I[(y+1)*(gw+1)+x]-I[y*(gw+1)+x];
+ const cnt=(x0,y0,x1,y1)=>I[y1*(gw+1)+x1]-I[y0*(gw+1)+x1]-I[y1*(gw+1)+x0]+I[y0*(gw+1)+x0];
+ let pick=null;
+ for(const k of [1,.85,.72,.6,.5,.42]){const bw=Math.min(15*P*k,w-2*cs),bh=6.2*P*k,cw=Math.ceil(bw/cs)+1,ch=Math.ceil(bh/cs)+1;let bs=1e18,bp=null;
+  for(let gy=0;gy+ch<=gh;gy++)for(let gx=0;gx+cw<=gw;gx++){if(cnt(Math.max(0,gx-1),Math.max(0,gy-1),Math.min(gw,gx+cw+1),Math.min(gh,gy+ch+1)))continue;
+   const cx=(gx+cw/2)*cs,cy=(gy+ch/2)*cs,sc=Math.hypot(cx-w/2,cy-(h-bh/2-P));if(sc<bs){bs=sc;bp=[gx*cs+cs/2,gy*cs+cs/2,bw,bh,k]}}
+  if(bp){pick=bp;break}}
+ if(!pick){const k=.42,bw=15*P*k,bh=6.2*P*k,cw=Math.ceil(bw/cs),ch=Math.ceil(bh/cs);let bs=1e9;
+  for(let gy=0;gy+ch<=gh;gy++)for(let gx=0;gx+cw<=gw;gx++){const o=cnt(gx,gy,gx+cw,gy+ch);if(o<bs){bs=o;pick=[gx*cs,gy*cs,bw,bh,k]}}}
+ const[bx,by,bw,bh,k]=pick,T=(n,x,y)=>c.fillText(n,bx+x*k,by+y*k);
+ c.fillStyle='#fff';c.fillRect(bx,by,bw,bh);c.lineWidth=3;c.strokeStyle='#1c2733';c.strokeRect(bx,by,bw,bh);c.textBaseline='alphabetic';c.textAlign='left';
+ c.fillStyle='#1c2733';c.font='700 '+Math.round(72*k)+'px '+F;T(nm,40,100);c.fillStyle='#5b6773';c.font=Math.round(32*k)+'px '+F;T('Handoppervlak'+($('sx').value?' \u00b7 '+$('sx').value:''),40,160);
+ c.fillStyle='#0e6b63';c.font='700 '+Math.round(110*k)+'px '+F;T(Math.round(last)+' cm\u00b2',40,268);c.fillStyle='#5b6773';c.font=Math.round(26*k)+'px '+F;
+ T('Meetgrens: bovenrand zwart elastiekje.',40,bh/k-60);T('Indicatie \u00b1 '+Math.max(3,Math.round(last*.04))+' cm\u00b2. Raster: 1 cm.',40,bh/k-26);
+ return cp}
+function pdf(jpg,w,h,pw,ph,info){const en=new TextEncoder(),parts=[],off=[];let n=0;const add=b=>{if(typeof b=='string')b=en.encode(b);parts.push(b);n+=b.length};
+ const mw=(pw/2.54*72).toFixed(2),mh=(ph/2.54*72).toFixed(2),cs=`q ${mw} 0 0 ${mh} 0 0 cm /Im0 Do Q`;
+ add('%PDF-1.4\n');off[1]=n;add('1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n');off[2]=n;add('2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n');
+ off[3]=n;add(`3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${mw} ${mh}]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>endobj\n`);
+ off[4]=n;add(`4 0 obj<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>stream\n`);add(jpg);add('\nendstream endobj\n');
+ off[5]=n;add(`5 0 obj<</Length ${cs.length}>>stream\n${cs}\nendstream endobj\n`);off[6]=n;add('6 0 obj<</Title (Handmeting)/Subject ('+info+')>>endobj\n');const xr=n;let x='xref\n0 7\n0000000000 65535 f \n';for(let i=1;i<7;i++)x+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+ add(x+`trailer<</Size 7/Root 1 0 R/Info 6 0 R>>\nstartxref\n${xr}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
+
+async function pdfFile(){const c=makePrint(),blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)),nm=($('nm').value.trim()||'resultaat').replace(/[^\w-]+/g,'_');
+ return new File([pdf(new Uint8Array(await blob.arrayBuffer()),c.width,c.height,lastPW,lastPH,infoLine())],`hand_${nm}.pdf`,{type:'application/pdf'})}
+function dl(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+$('dlp').onclick=async()=>{if(last==null)return;try{dl(await pdfFile());$('msg').textContent='PDF opgeslagen.'}catch(e){$('msg').textContent='PDF maken lukte niet.'}};
+$('shp').onclick=async()=>{if(last==null)return;try{const f=await pdfFile();
+ if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Handoppervlak'});$('msg').textContent='Gedeeld.'}
+ else{dl(f);$('msg').textContent='Delen werkt hier niet. De PDF is opgeslagen: voeg hem zelf toe in WhatsApp.'}}
+ catch(e){if(e&&e.name=='AbortError')return;$('msg').textContent='Delen lukte niet. Gebruik \u201cDownload PDF\u201d en voeg hem zelf toe in WhatsApp.'}};
+
+function infoLine(){const cl=t=>String(t).replace(/[^\x20-\x7E]/g,'?').replace(/[()\\|]/g,'-');return ['HANDMETING',cl($('nm').value.trim()||'onbekend'),cl($('sx').value||'onbekend'),Math.round(last),'elastiek'].join('|')}
+function updPreview(){if(last==null)return;try{const c=makePrint(),v=$('pv');v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0)}catch(e){}}
+let pvT=null;const pvSoon=()=>{clearTimeout(pvT);pvT=setTimeout(updPreview,350)};
+$('nm').oninput=pvSoon;$('sx').onchange=pvSoon;
+$('dlj').onclick=async()=>{if(last==null)return;try{const c=makePrint(),b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)),nm=($('nm').value.trim()||'resultaat').replace(/[^\w-]+/g,'_');dl(new File([b],`hand_${nm}.jpg`,{type:'image/jpeg'}));$('msg').textContent='JPG opgeslagen.'}catch(e){$('msg').textContent='JPG maken lukte niet.'}};
+function nieuw(){photoGeneration++;clearTimeout($('sens').t);clearTimeout(pvT);img=null;pts=[];mask=null;last=null;lastHH=null;lastPW=null;lastPH=null;lastMask=null;bandPts=null;bandEdge=null;drag=-1;cornerPointerStart=null;cornerPointStart=null;cornerFinger=null;auto=false;$('sens').value='40';$('work').hidden=true;$('out').hidden=true;$('bench').hidden=true;$('sensw').hidden=true;$('cam').value='';$('file').value='';$('bandmsg').textContent='';$('msg').textContent='';$('shoot').scrollIntoView({block:'center'})}
+$('sens').oninput=()=>{clearTimeout($('sens').t);$('sens').t=setTimeout(()=>{run()},250)};
+$('newp').onclick=nieuw;$('newp2').onclick=nieuw;
+
+// Cloudflare API; only the public widget key is embedded here.
+const API_BASE='https://meetjehand-api.rwdeboer-nl.workers.dev';
+const TURNSTILE_SITE_KEY='0x4AAAAAAHBhNPj0o-okQ77g';
+let submitBusy=false, widgetId=null, turnstileLoading=null;
+function loadTurnstile(){
+ if(window.turnstile)return Promise.resolve(window.turnstile);
+ if(turnstileLoading)return turnstileLoading;
+ turnstileLoading=new Promise((resolve,reject)=>{
+  const sc=document.createElement('script');
+  const timer=setTimeout(()=>{sc.remove();reject(new Error('Beveiligingscontrole laden duurde te lang. Probeer opnieuw.'))},20000);
+  sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;
+  sc.onload=()=>{clearTimeout(timer);if(window.turnstile){window.turnstile.ready(()=>resolve(window.turnstile))}else{sc.remove();reject(new Error('Beveiligingscontrole niet beschikbaar.'))}};
+  sc.onerror=()=>{clearTimeout(timer);sc.remove();reject(new Error('Beveiligingscontrole kon niet worden geladen.'))};
+  document.head.appendChild(sc);
+ }).catch(e=>{turnstileLoading=null;throw e});
+ return turnstileLoading;
+}
+function clearChallenge(){
+ if(widgetId!==null&&window.turnstile){try{window.turnstile.remove(widgetId)}catch(e){}}
+ widgetId=null;$('turnstile-box').replaceChildren();$('turnstile-box').hidden=true;
+}
+async function challengeToken(){
+ const ts=await loadTurnstile();clearChallenge();$('turnstile-box').hidden=false;
+ return new Promise((resolve,reject)=>{
+  let done=false;const finish=(error,token)=>{if(done)return;done=true;clearTimeout(timer);error?reject(new Error(error)):resolve(token)};
+  const timer=setTimeout(()=>finish('Beveiligingscontrole verlopen. Probeer opnieuw.'),120000);
+  try{widgetId=ts.render('#turnstile-box',{sitekey:TURNSTILE_SITE_KEY,action:'handmeting',theme:'auto',size:'flexible',
+   callback:token=>finish(null,token),'error-callback':()=>{finish('Beveiligingscontrole mislukt. Probeer opnieuw.');return true},
+   'expired-callback':()=>finish('Beveiligingscontrole verlopen. Probeer opnieuw.'),'timeout-callback':()=>finish('Beveiligingscontrole duurde te lang. Probeer opnieuw.'),
+   'unsupported-callback':()=>finish('Deze browser ondersteunt de beveiligingscontrole niet.')});}
+  catch(e){finish('Beveiligingscontrole kon niet worden gestart.')}
+ });
+}
+$('bja').onclick=async()=>{
+ if(last==null||submitBusy)return;
+ const nm=$('nm').value.trim(),sx=$('sx').value,a=Math.round(last),generation=photoGeneration;
+ if(!nm||!sx){$('bmsg').textContent='Vul eerst hierboven je naam en je geslacht in en kies daarna opnieuw.';return}
+ if(!Number.isFinite(a)||a<30||a>500){$('bmsg').textContent='Controleer de meting: alleen 30–500 cm² kan worden ingestuurd.';return}
+ submitBusy=true;$('bja').disabled=true;$('bnee').disabled=true;
+ $('bmsg').textContent='Beveiligingscontrole laden…';
+ try{
+  const token=await challengeToken();
+  if(generation!==photoGeneration||Math.round(last)!==a||$('nm').value.trim()!==nm||$('sx').value!==sx)throw new Error('De meting of gegevens zijn gewijzigd. Kies opnieuw om in te sturen.');
+  $('bmsg').textContent='Bezig met insturen…';
+  const r=await fetch(API_BASE+'/meting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({naam:nm,geslacht:sx,oppervlak_cm2:a,toestemming:true,token})});
+  const j=await r.json();if(!r.ok||!j.opgeslagen)throw new Error(j.error||'Insturen lukte niet.');
+  if(generation===photoGeneration)$('bmsg').textContent='Je meting is opgeslagen. Hieronder kun je de actuele groepsverdeling bekijken.';
+  showBench();
+ }catch(e){$('bja').disabled=false;$('bnee').disabled=false;if(generation===photoGeneration)$('bmsg').textContent=e.message||'Insturen lukte niet. Probeer opnieuw.';}
+ finally{submitBusy=false;clearChallenge();if(generation!==photoGeneration){$('bja').disabled=false;$('bnee').disabled=false;}}
+};
+$('bnee').onclick=()=>{if(submitBusy)return;$('bja').disabled=true;$('bnee').disabled=true;$('bmsg').textContent='Prima, je resultaat is niet opgeslagen.';clearChallenge()};
+
+// Normale verdeling: de gepubliceerde gemiddelden en standaardafwijkingen, geen ruwe waarnemingen.
+function normalCDF(x,mu,sd){
+ const z=(x-mu)/(sd*Math.SQRT2),sign=z<0?-1:1,a=Math.abs(z),t=1/(1+.3275911*a);
+ const erf=sign*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-a*a));
+ return (1+erf)/2;
+}
+const researchBins=Array.from({length:25},(_,i)=>{
+ const start=85+i*5;
+ return {start,man:100*(normalCDF(start+5,158.34,14.76)-normalCDF(start,158.34,14.76)),vrouw:100*(normalCDF(start+5,127.87,14.75)-normalCDF(start,127.87,14.75))};
+});
+const researchSummary={men:100,women:100};
+const researchCaption='<p class="mut reference-note"><b>Wetenschappelijke referentie (2017).</b> Berekende normale verdeling op basis van 294 Turkse geneeskundestudenten (148 mannen, 146 vrouwen; 18–25 jaar). Gemiddeld handoppervlak: mannen 158,34 cm² (SD 14,76), vrouwen 127,87 cm² (SD 14,75). Dit zijn <b>geen</b> 294 oorspronkelijke meetwaarden. De hand is in het onderzoek op papier overgetrokken; de methode is vergelijkbaar, maar niet identiek. <a href="https://doi.org/10.15761/TEC.1000135" target="_blank" rel="noopener noreferrer">Bekijk de wetenschappelijke bron</a>.</p>';
+let referenceActive=false;
+function showReference(){
+ $('stats').hidden=true;
+ $('benchchart').innerHTML=histSVG(researchBins,researchSummary,true)+researchCaption;
+}
+function histSVG(bins,summary,reference=false){
+ const valid=reference?bins:bins.filter(b=>b.man+b.vrouw>0);
+ if(!valid.length)return '<p class="mut">Er zijn nog geen metingen voor mannen en vrouwen beschikbaar.</p>';
+ const lo=Math.min(...valid.map(x=>x.start)),hi=Math.max(...valid.map(x=>x.start))+5,nb=(hi-lo)/5;
+ const byStart=new Map(bins.map(b=>[b.start,b]));
+ const all=Array.from({length:nb},(_,i)=>byStart.get(lo+i*5)||{start:lo+i*5,man:0,vrouw:0});
+ const data=all.map(b=>({Man:summary.men?100*b.man/summary.men:0,Vrouw:summary.women?100*b.vrouw/summary.women:0}));
+ // Mobile-first: every class is visible in one chart; only axis labels are thinned.
+ const W=360,H=290,L=39,R=7,T=48,B=61,pw=W-L-R,ph=H-T-B;
+ const ymax=Math.max(5,Math.ceil(Math.max(...data.flatMap(x=>[x.Man,x.Vrouw]))/5)*5);
+ const bw=pw/nb,Y=v=>T+ph-(v/ymax)*ph;
+ const labelEvery=Math.max(1,Math.ceil(nb/7));
+ let s='';
+ const tick=Math.max(5,Math.ceil(ymax/4/5)*5);
+ for(let v=0;v<=ymax;v+=tick){const yy=Y(v);s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line,#d5dad4)"/><text x="${L-5}" y="${yy+3}" text-anchor="end" fill="var(--mut,#5b6773)" font-size="10">${v}%</text>`}
+ all.forEach((b,i)=>{
+  const pad=Math.min(1.5,bw*.1),barWidth=Math.max(.2,(bw-2*pad)/2);
+  for(const [j,k,col,count] of [[0,'Man','#3478c0',b.man],[1,'Vrouw','#e17ba5',b.vrouw]]){
+   const value=data[i][k],x=L+i*bw+pad+j*barWidth;
+   if(value>0)s+=`<rect x="${x}" y="${Y(value)}" width="${barWidth}" height="${Y(0)-Y(value)}" fill="${col}"><title>${k}: ${value.toFixed(1).replace('.',',')}% (${reference?"modelwaarde":count+" metingen"}), ${b.start}–${b.start+5} cm²</title></rect>`;
+  }
+  if(i%labelEvery===0||i===nb-1)s+=`<text x="${L+(i+.5)*bw}" y="${H-B+15}" text-anchor="middle" fill="var(--mut,#5b6773)" font-size="10">${b.start}</text>`;
+ });
+ s+=`<text x="${L}" y="15" fill="var(--mut,#5b6773)" font-size="12">Percentage binnen elke groep</text>`;
+ s+=`<rect x="${L}" y="27" width="10" height="10" fill="#3478c0"/><text x="${L+14}" y="36" fill="var(--ink,#1c2733)" font-size="11">Man</text><rect x="${L+68}" y="27" width="10" height="10" fill="#e17ba5"/><text x="${L+82}" y="36" fill="var(--ink,#1c2733)" font-size="11">Vrouw</text>`;
+ s+=`<text x="${W/2}" y="${H-18}" text-anchor="middle" fill="var(--mut,#5b6773)" font-size="11">Handoppervlakte (cm²)</text>`;
+ s+=`<text x="${W/2}" y="${H-4}" text-anchor="middle" fill="var(--mut,#5b6773)" font-size="10">Intervallen van 5 cm²</text>`;
+ return `<svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;max-width:100%;height:auto" role="img" aria-label="Histogram van handoppervlakte in intervallen van vijf vierkante centimeter, percentages van mannen en vrouwen">${s}</svg>`;
+}
+async function showBench(){
+ referenceActive=false; $('refswitch').textContent='Toon wetenschappelijke referentie'; $('refswitch').setAttribute('aria-pressed','false');
+ $('benchchart').innerHTML='<p class="mut">Groepsresultaten laden…</p>';
+ try{
+  const r=await fetch(API_BASE+'/histogram',{cache:'no-store'});
+  const j=await r.json();if(!r.ok||!Array.isArray(j.bins)||!j.summary)throw Error(j.error||'Niet beschikbaar');
+  const sum=j.summary;
+  $('stats').hidden=!sum.total;
+  if(sum.total){$('statn').textContent=sum.total;$('statavg').textContent=sum.average;$('statrange').textContent=sum.min+'–'+sum.max}
+  $('benchchart').innerHTML=sum.total?histSVG(j.bins,sum)+'<p class="mut" style="font-size:13px">Blauw (links): mannen, roze (rechts): vrouwen. Percentages worden per geslacht berekend. Andere antwoorden tellen niet mee in deze tweedelige vergelijking. Geen namen of persoonlijke markeringen.</p>':'<p class="mut">Nog geen inzendingen beschikbaar.</p>';
+ }catch(e){$('stats').hidden=true;$('benchchart').textContent='Het gezamenlijke histogram is nog niet beschikbaar. Probeer het later opnieuw of controleer de internetverbinding.';}
+}
+$('refswitch').onclick=()=>{
+ referenceActive=!referenceActive;
+ $('refswitch').textContent=referenceActive?'Terug naar onze metingen':'Toon wetenschappelijke referentie';
+ $('refswitch').setAttribute('aria-pressed',String(referenceActive));
+ if(referenceActive)showReference();else showBench();
+};
+$('refresh').onclick=()=>{if(referenceActive)showReference();else showBench()};
+$('viewbench').onclick=()=>{$('group').scrollIntoView({behavior:'smooth',block:'start'});showBench()};
+showBench();
+
+</script></body></html>
