@@ -35,7 +35,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .topline,.grouphead{display:flex;align-items:center;justify-content:space-between;gap:10px}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--acc)}button.small{font-size:12px;padding:9px 10px}.grouphead h2{margin:4px 0 0}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}.stats>div{background:var(--accb);border-radius:10px;padding:11px 7px;text-align:center}.stats strong{display:block;font-size:clamp(17px,4vw,25px);line-height:1.2;color:var(--acc)}.stats span{display:block;font-size:11px;color:var(--mut);margin-top:5px}#chartcontrols{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}#bins{font:inherit;border:1px solid var(--line);background:var(--surf);color:var(--ink);padding:8px;border-radius:8px}#benchchart svg{display:block;max-width:100%}.footnote{font-size:12px;margin-top:10px}#group{scroll-margin-top:20px}code{font-size:.95em}button:disabled{opacity:.5;cursor:not-allowed}
 .reference-actions{margin:12px 0 8px;display:flex;gap:8px;flex-wrap:wrap}.reference-note{font-size:13px;line-height:1.55;margin-top:10px}.reference-note a{color:var(--acc)}.voorbeeld{margin:8px 0 18px}.voorbeeld img{display:block;width:100%;max-height:460px;object-fit:contain;object-position:center;border-radius:10px;background:var(--bg)}.voorbeeld figcaption{font-size:13px;color:var(--mut);line-height:1.5;margin-top:7px}.topline button{white-space:normal;text-align:center}
 </style></head><body><main>
-<div class="topline"><span class="eyebrow">MEET JE HAND · v1.1</span><button class="sec small" id="viewbench" type="button">Bekijk alle resultaten</button></div>
+<div class="topline"><span class="eyebrow">MEET JE HAND · v1.2</span><button class="sec small" id="viewbench" type="button">Bekijk alle resultaten</button></div>
 <h1>Hoe groot is jouw hand?</h1>
 <p class="mut">Leg je hand op een vel A4-papier, maak een foto en je krijgt de oppervlakte in cm². Bij zorgvuldig fotograferen streven we naar een meetafwijking van ongeveer 5%; dit is een indicatie, geen gegarandeerde of wetenschappelijk gevalideerde nauwkeurigheid. Je foto blijft op je eigen telefoon. Je ziet direct je meting, kunt deze bewaren of delen en kunt vrijwillig meedoen aan het groepshistogram.</p>
 
@@ -544,29 +544,42 @@ const API_BASE='https://meetjehand-api.rwdeboer-nl.workers.dev';
 const TURNSTILE_SITE_KEY='0x4AAAAAAHBhNPj0o-okQ77g';
 let submitBusy=false, widgetId=null, turnstileLoading=null;
 function loadTurnstile(){
- if(window.turnstile)return Promise.resolve(window.turnstile);
  if(turnstileLoading)return turnstileLoading;
  turnstileLoading=new Promise((resolve,reject)=>{
-  const sc=document.createElement('script');
-  const timer=setTimeout(()=>{sc.remove();reject(new Error('Beveiligingscontrole laden duurde te lang. Probeer opnieuw.'))},20000);
+  let sc=null,done=false;
+  const finish=(error,ts)=>{if(done)return;done=true;clearTimeout(timer);if(error){if(sc)sc.remove();reject(new Error(error))}else resolve(ts)};
+  const timer=setTimeout(()=>finish('Beveiligingsscript niet gereed na 20 seconden. Vernieuw de pagina of probeer zonder advertentieblokker.'),20000);
+  const ready=()=>{
+   const ts=window.turnstile;
+   if(!ts||typeof ts.ready!=='function')return finish('Beveiligingsscript niet beschikbaar. Vernieuw de pagina.');
+   try{ts.ready(()=>{if(typeof ts.render==='function')finish(null,ts);else finish('Beveiligingswidget niet beschikbaar.')})}
+   catch(e){finish('Beveiligingsscript kon niet starten. Vernieuw de pagina.')}
+  };
+  if(window.turnstile){ready();return}
+  sc=document.createElement('script');
   sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;
-  sc.onload=()=>{clearTimeout(timer);if(window.turnstile){window.turnstile.ready(()=>resolve(window.turnstile))}else{sc.remove();reject(new Error('Beveiligingscontrole niet beschikbaar.'))}};
-  sc.onerror=()=>{clearTimeout(timer);sc.remove();reject(new Error('Beveiligingscontrole kon niet worden geladen.'))};
+  sc.onload=ready;
+  sc.onerror=()=>finish('Beveiligingsscript kon niet worden geladen. Controleer internet of een advertentieblokker.');
   document.head.appendChild(sc);
  }).catch(e=>{turnstileLoading=null;throw e});
  return turnstileLoading;
+}
+function turnstileError(code){
+ const c=String(code||'onbekend');
+ const detail=({'110100':'Ongeldige openbare Site Key.','110110':'Site Key niet gevonden.','110200':'Website niet toegestaan in Hostname Management.','400020':'Ongeldige Site Key.','400021':'Site Key en scriptregio komen niet overeen.','400070':'Site Key uitgeschakeld.','200500':'Beveiligingsvenster kon niet laden. Controleer netwerk of blokkades.','200100':'Controleer datum, tijd en browsercache.'})[c]||'Probeer opnieuw of gebruik een andere browser.';
+ return 'Beveiligingscontrole mislukt (code '+c+'). '+detail;
 }
 function clearChallenge(){
  if(widgetId!==null&&window.turnstile){try{window.turnstile.remove(widgetId)}catch(e){}}
  widgetId=null;$('turnstile-box').replaceChildren();$('turnstile-box').hidden=true;
 }
 async function challengeToken(){
- const ts=await loadTurnstile();clearChallenge();$('turnstile-box').hidden=false;
+ const ts=await loadTurnstile();clearChallenge();$('turnstile-box').hidden=false;$('bmsg').textContent='Beveiligingscontrole bezig… Voltooi de controle als daarom wordt gevraagd.';
  return new Promise((resolve,reject)=>{
   let done=false;const finish=(error,token)=>{if(done)return;done=true;clearTimeout(timer);error?reject(new Error(error)):resolve(token)};
-  const timer=setTimeout(()=>finish('Beveiligingscontrole verlopen. Probeer opnieuw.'),120000);
-  try{widgetId=ts.render('#turnstile-box',{sitekey:TURNSTILE_SITE_KEY,action:'handmeting',theme:'auto',size:'flexible',
-   callback:token=>finish(null,token),'error-callback':()=>{finish('Beveiligingscontrole mislukt. Probeer opnieuw.');return true},
+  const timer=setTimeout(()=>finish('Geen antwoord van de beveiligingswidget binnen 120 seconden. Probeer opnieuw.'),120000);
+  try{widgetId=ts.render('#turnstile-box',{sitekey:TURNSTILE_SITE_KEY,action:'handmeting',theme:'auto',size:'flexible',appearance:'always',retry:'never',
+   callback:token=>finish(null,token),'error-callback':code=>{finish(turnstileError(code));return true},
    'expired-callback':()=>finish('Beveiligingscontrole verlopen. Probeer opnieuw.'),'timeout-callback':()=>finish('Beveiligingscontrole duurde te lang. Probeer opnieuw.'),
    'unsupported-callback':()=>finish('Deze browser ondersteunt de beveiligingscontrole niet.')});}
   catch(e){finish('Beveiligingscontrole kon niet worden gestart.')}
@@ -583,11 +596,11 @@ $('bja').onclick=async()=>{
   const token=await challengeToken();
   if(generation!==photoGeneration||Math.round(last)!==a||$('nm').value.trim()!==nm||$('sx').value!==sx)throw new Error('De meting of gegevens zijn gewijzigd. Kies opnieuw om in te sturen.');
   $('bmsg').textContent='Bezig met insturen…';
-  const r=await fetch(API_BASE+'/meting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({naam:nm,geslacht:sx,oppervlak_cm2:a,toestemming:true,token})});
+  const r=await fetch(API_BASE+'/meting',{method:'POST',signal:AbortSignal.timeout(25000),headers:{'Content-Type':'application/json'},body:JSON.stringify({naam:nm,geslacht:sx,oppervlak_cm2:a,toestemming:true,token})});
   const j=await r.json();if(!r.ok||!j.opgeslagen)throw new Error(j.error||'Insturen lukte niet.');
   if(generation===photoGeneration)$('bmsg').textContent='Je meting is opgeslagen. De groepsverdeling wordt zichtbaar zodra er voldoende metingen zijn.';
   showBench();
- }catch(e){$('bja').disabled=false;$('bnee').disabled=false;if(generation===photoGeneration)$('bmsg').textContent=e.message||'Insturen lukte niet. Probeer opnieuw.';}
+ }catch(e){$('bja').disabled=false;$('bnee').disabled=false;if(generation===photoGeneration)$('bmsg').textContent=e.name==='TimeoutError'?'Geen antwoord van de opslagserver. Vernieuw het groepsresultaat en probeer zo nodig opnieuw.':(e.message||'Insturen lukte niet. Probeer opnieuw.');}
  finally{submitBusy=false;clearChallenge();if(generation!==photoGeneration){$('bja').disabled=false;$('bnee').disabled=false;}}
 };
 $('bnee').onclick=()=>{if(submitBusy)return;$('bja').disabled=true;$('bnee').disabled=true;$('bmsg').textContent='Prima, je resultaat is niet opgeslagen.';clearChallenge()};
