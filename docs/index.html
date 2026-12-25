@@ -70,11 +70,11 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <p id="msg" class="mut" style="margin-top:10px"></p></section>
 
 <section id="bench" hidden><h2>Doe mee aan het groepsresultaat</h2>
-<p class="mut">Wil je dat je handoppervlak en geslacht worden opgenomen in een staafdiagram waaruit blijkt hoe jouw handformaat zich verhoudt tot dat van de andere deelnemers? Dat is vrijwillig. In het staafdiagram staan alleen handoppervlak en geslacht, geen namen en geen foto. Je naam wordt alleen bewaard om dubbele inzendingen te voorkomen en om je gegevens te kunnen verwijderen als je daarom vraagt. De vrijwillig ingezonden gegevens worden opgeslagen via Cloudflare. Bij het insturen gebruikt Cloudflare Turnstile technische browsergegevens om automatische inzendingen tegen te gaan. Wil je later weer uit de lijst? Laat het weten via degene die je de link stuurde.</p>
+<p class="mut">Wil je dat je handoppervlak en geslacht worden opgenomen in een staafdiagram waaruit blijkt hoe jouw handformaat zich verhoudt tot dat van de andere deelnemers? Dat is vrijwillig. In het staafdiagram staan alleen handoppervlak en geslacht, geen namen en geen foto. Je naam wordt alleen bewaard om dubbele inzendingen te voorkomen en om je gegevens te kunnen verwijderen als je daarom vraagt. Kleine groepen en kleine histogramklassen worden niet openbaar weergegeven. De percentages worden afgerond. De vrijwillig ingezonden gegevens worden opgeslagen via Cloudflare. Bij het insturen gebruikt Cloudflare Turnstile technische browsergegevens om automatische inzendingen tegen te gaan. Wil je later weer uit de lijst? Laat het weten via degene die je de link stuurde.</p>
 <div class="row"><button id="bja">Ja, neem mijn resultaat op</button><button class="sec" id="bnee">Nee, liever niet</button></div>
 <div id="turnstile-box" hidden style="margin-top:12px"></div>
 <p id="bmsg" class="mut" style="margin-top:10px" aria-live="polite"></p></section>
-<section id="group"><div class="grouphead"><div><span class="eyebrow">GROEPSRESULTATEN</span><h2>Hoe groot zijn onze handen?</h2></div><button class="sec small" id="refresh" type="button">Vernieuwen</button></div><p class="mut">De verdeling van handoppervlakken, zonder namen of foto’s. Horizontaal: handoppervlakte. Verticaal: het percentage binnen iedere groep.</p><div class="stats" id="stats" hidden><div><strong id="statn">–</strong><span>deelnemers</span></div><div><strong id="statavg">–</strong><span>gemiddelde cm²</span></div><div><strong id="statrange">–</strong><span>bereik cm²</span></div></div><div class="reference-actions"><button id="refswitch" class="sec" type="button" aria-pressed="false">Toon wetenschappelijke referentie</button></div><div id="benchchart" aria-live="polite"><p class="mut">Groepsresultaten laden…</p></div><p class="mut footnote">De grafiek wordt opgehaald uit de ontvangen en geverifieerde inzendingen. Vernieuw de grafiek om recente metingen te bekijken. Er worden geen namen of foto’s getoond.</p></section>
+<section id="group"><div class="grouphead"><div><span class="eyebrow">GROEPSRESULTATEN</span><h2>Hoe groot zijn onze handen?</h2></div><button class="sec small" id="refresh" type="button">Vernieuwen</button></div><p class="mut">De verdeling van handoppervlakken, zonder namen of foto’s. Horizontaal: handoppervlakte. Verticaal: het percentage binnen iedere groep.</p><div class="stats" id="stats" hidden><div><strong id="statn">–</strong><span>deelnemers</span></div><div><strong id="statavg">–</strong><span>gemiddelde cm²</span></div><div><strong id="statrange">–</strong><span>bereik cm²</span></div></div><div class="reference-actions"><button id="refswitch" class="sec" type="button" aria-pressed="false">Toon wetenschappelijke referentie</button></div><div id="benchchart" aria-live="polite"><p class="mut">Groepsresultaten laden…</p></div><p class="mut footnote">De grafiek wordt opgehaald uit de ontvangen en geverifieerde inzendingen. Vernieuw de grafiek om recente metingen te bekijken. Er worden geen namen, foto’s of individuele meetwaarden getoond. Alleen groepen met ten minste 10 deelnemers en klassen met ten minste 5 metingen worden gepubliceerd; percentages worden afgerond. Hierdoor kunnen de zichtbare percentages samen minder dan 100% zijn.</p></section>
 
 
 
@@ -565,7 +565,7 @@ $('bja').onclick=async()=>{
   $('bmsg').textContent='Bezig met insturen…';
   const r=await fetch(API_BASE+'/meting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({naam:nm,geslacht:sx,oppervlak_cm2:a,toestemming:true,token})});
   const j=await r.json();if(!r.ok||!j.opgeslagen)throw new Error(j.error||'Insturen lukte niet.');
-  if(generation===photoGeneration)$('bmsg').textContent='Je meting is opgeslagen. Hieronder kun je de actuele groepsverdeling bekijken.';
+  if(generation===photoGeneration)$('bmsg').textContent='Je meting is opgeslagen. De groepsverdeling wordt zichtbaar zodra er voldoende metingen zijn.';
   showBench();
  }catch(e){$('bja').disabled=false;$('bnee').disabled=false;if(generation===photoGeneration)$('bmsg').textContent=e.message||'Insturen lukte niet. Probeer opnieuw.';}
  finally{submitBusy=false;clearChallenge();if(generation!==photoGeneration){$('bja').disabled=false;$('bnee').disabled=false;}}
@@ -589,7 +589,7 @@ function showReference(){
  $('stats').hidden=true;
  $('benchchart').innerHTML=histSVG(researchBins,researchSummary,true)+researchCaption;
 }
-function histSVG(bins,summary,reference=false){
+function histSVG(bins,summary,reference=false,protectedData=false){
  const valid=reference?bins:bins.filter(b=>b.man+b.vrouw>0);
  if(!valid.length)return '<p class="mut">Er zijn nog geen metingen voor mannen en vrouwen beschikbaar.</p>';
  const lo=Math.min(...valid.map(x=>x.start)),hi=Math.max(...valid.map(x=>x.start))+5,nb=(hi-lo)/5;
@@ -608,7 +608,7 @@ function histSVG(bins,summary,reference=false){
   const pad=Math.min(1.5,bw*.1),barWidth=Math.max(.2,(bw-2*pad)/2);
   for(const [j,k,col,count] of [[0,'Man','#3478c0',b.man],[1,'Vrouw','#e17ba5',b.vrouw]]){
    const value=data[i][k],x=L+i*bw+pad+j*barWidth;
-   if(value>0)s+=`<rect x="${x}" y="${Y(value)}" width="${barWidth}" height="${Y(0)-Y(value)}" fill="${col}"><title>${k}: ${value.toFixed(1).replace('.',',')}% (${reference?"modelwaarde":count+" metingen"}), ${b.start}–${b.start+5} cm²</title></rect>`;
+   if(value>0)s+=`<rect x="${x}" y="${Y(value)}" width="${barWidth}" height="${Y(0)-Y(value)}" fill="${col}"><title>${k}: ${value.toFixed(1).replace('.',',')}% (${reference?"modelwaarde":protectedData?"afgerond percentage":count+" metingen"}), ${b.start}–${b.start+5} cm²</title></rect>`;
   }
   if(i%labelEvery===0||i===nb-1)s+=`<text x="${L+(i+.5)*bw}" y="${H-B+15}" text-anchor="middle" fill="var(--mut,#5b6773)" font-size="10">${b.start}</text>`;
  });
@@ -624,10 +624,9 @@ async function showBench(){
  try{
   const r=await fetch(API_BASE+'/histogram',{cache:'no-store'});
   const j=await r.json();if(!r.ok||!Array.isArray(j.bins)||!j.summary)throw Error(j.error||'Niet beschikbaar');
-  const sum=j.summary;
-  $('stats').hidden=!sum.total;
-  if(sum.total){$('statn').textContent=sum.total;$('statavg').textContent=sum.average;$('statrange').textContent=sum.min+'–'+sum.max}
-  $('benchchart').innerHTML=sum.total?histSVG(j.bins,sum)+'<p class="mut" style="font-size:13px">Blauw (links): mannen, roze (rechts): vrouwen. Percentages worden per geslacht berekend. Andere antwoorden tellen niet mee in deze tweedelige vergelijking. Geen namen of persoonlijke markeringen.</p>':'<p class="mut">Nog geen inzendingen beschikbaar.</p>';
+  $('stats').hidden=true;
+  if(j.privacy!=='rounded-percentages')throw Error('Privacybescherming nog niet actief');
+  $('benchchart').innerHTML=j.published?histSVG(j.bins,j.summary,false,true)+'<p class="mut" style="font-size:13px">Blauw (links): mannen, roze (rechts): vrouwen. Kleine groepen en klassen zijn verborgen. Percentages zijn afgerond; de zichtbare percentages kunnen samen minder dan 100% zijn.</p>':'<p class="mut">Er zijn nog onvoldoende metingen om de groepsverdeling met privacybescherming te tonen. De wetenschappelijke referentie is wel beschikbaar.</p>';
  }catch(e){$('stats').hidden=true;$('benchchart').textContent='Het gezamenlijke histogram is nog niet beschikbaar. Probeer het later opnieuw of controleer de internetverbinding.';}
 }
 $('refswitch').onclick=()=>{
