@@ -1,0 +1,4 @@
+Meet je hand - update 18
+
+Upload deze volledige uitgepakte map in het bestaande Netlify-project via Deploys.
+Wijziging ten opzichte van update 17: uitsluitend de instructietekst voor het elastiekje aangepast. Geen wijzigingen aan herkenning, meetberekening of histogram.
