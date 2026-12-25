@@ -35,7 +35,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .topline,.grouphead{display:flex;align-items:center;justify-content:space-between;gap:10px}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--acc)}button.small{font-size:12px;padding:9px 10px}.grouphead h2{margin:4px 0 0}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}.stats>div{background:var(--accb);border-radius:10px;padding:11px 7px;text-align:center}.stats strong{display:block;font-size:clamp(17px,4vw,25px);line-height:1.2;color:var(--acc)}.stats span{display:block;font-size:11px;color:var(--mut);margin-top:5px}#chartcontrols{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}#bins{font:inherit;border:1px solid var(--line);background:var(--surf);color:var(--ink);padding:8px;border-radius:8px}#benchchart svg{display:block;max-width:100%}.footnote{font-size:12px;margin-top:10px}#group{scroll-margin-top:20px}code{font-size:.95em}button:disabled{opacity:.5;cursor:not-allowed}
 .reference-actions{margin:12px 0 8px;display:flex;gap:8px;flex-wrap:wrap}.reference-note{font-size:13px;line-height:1.55;margin-top:10px}.reference-note a{color:var(--acc)}.voorbeeld{margin:8px 0 18px}.voorbeeld img{display:block;width:100%;max-height:460px;object-fit:contain;object-position:center;border-radius:10px;background:var(--bg)}.voorbeeld figcaption{font-size:13px;color:var(--mut);line-height:1.5;margin-top:7px}.topline button{white-space:normal;text-align:center}
 </style></head><body><main>
-<div class="topline"><span class="eyebrow">MEET JE HAND · v1.2</span><button class="sec small" id="viewbench" type="button">Bekijk alle resultaten</button></div>
+<div class="topline"><span class="eyebrow">MEET JE HAND · v1.3</span><button class="sec small" id="viewbench" type="button">Bekijk alle resultaten</button></div>
 <h1>Hoe groot is jouw hand?</h1>
 <p class="mut">Leg je hand op een vel A4-papier, maak een foto en je krijgt de oppervlakte in cm². Bij zorgvuldig fotograferen streven we naar een meetafwijking van ongeveer 5%; dit is een indicatie, geen gegarandeerde of wetenschappelijk gevalideerde nauwkeurigheid. Je foto blijft op je eigen telefoon. Je ziet direct je meting, kunt deze bewaren of delen en kunt vrijwillig meedoen aan het groepshistogram.</p>
 
@@ -542,23 +542,31 @@ $('newp').onclick=nieuw;$('newp2').onclick=nieuw;
 // Cloudflare API; only the public widget key is embedded here.
 const API_BASE='https://meetjehand-api.rwdeboer-nl.workers.dev';
 const TURNSTILE_SITE_KEY='0x4AAAAAAHBhNPj0o-okQ77g';
-let submitBusy=false, widgetId=null, turnstileLoading=null;
+let submitBusy=false, widgetId=null, turnstileLoading=null, turnstileReadyAPI=null, turnstileLoadAttempt=0;
 function loadTurnstile(){
+ if(turnstileReadyAPI)return Promise.resolve(turnstileReadyAPI);
  if(turnstileLoading)return turnstileLoading;
  turnstileLoading=new Promise((resolve,reject)=>{
-  let sc=null,done=false;
-  const finish=(error,ts)=>{if(done)return;done=true;clearTimeout(timer);if(error){if(sc)sc.remove();reject(new Error(error))}else resolve(ts)};
-  const timer=setTimeout(()=>finish('Beveiligingsscript niet gereed na 20 seconden. Vernieuw de pagina of probeer zonder advertentieblokker.'),20000);
-  const ready=()=>{
-   const ts=window.turnstile;
-   if(!ts||typeof ts.ready!=='function')return finish('Beveiligingsscript niet beschikbaar. Vernieuw de pagina.');
-   try{ts.ready(()=>{if(typeof ts.render==='function')finish(null,ts);else finish('Beveiligingswidget niet beschikbaar.')})}
-   catch(e){finish('Beveiligingsscript kon niet starten. Vernieuw de pagina.')}
+  const sc=document.createElement('script');
+  const callbackName='meetjehandTurnstileLoaded'+(++turnstileLoadAttempt);
+  let done=false;
+  const finish=(error,ts)=>{
+   if(done)return;done=true;clearTimeout(timer);
+   // A late provider callback must not affect a subsequent attempt.
+   window[callbackName]=()=>{};
+   sc.onerror=null;
+   if(error){sc.remove();reject(new Error(error));}
+   else{turnstileReadyAPI=ts;resolve(ts);}
   };
-  if(window.turnstile){ready();return}
-  sc=document.createElement('script');
-  sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;
-  sc.onload=ready;
+  const timer=setTimeout(()=>finish('Beveiligingsscript niet gereed na 20 seconden. Probeer opnieuw of controleer internet en browserblokkades.'),20000);
+  // Register before loading. The provider invokes this when its API is ready.
+  window[callbackName]=()=>{
+   const ts=window.turnstile;
+   if(ts&&typeof ts.render==='function')finish(null,ts);
+   else finish('Beveiligingswidget niet beschikbaar na het laden. Vernieuw de pagina.');
+  };
+  sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload='+callbackName;
+  sc.async=true;
   sc.onerror=()=>finish('Beveiligingsscript kon niet worden geladen. Controleer internet of een advertentieblokker.');
   document.head.appendChild(sc);
  }).catch(e=>{turnstileLoading=null;throw e});
