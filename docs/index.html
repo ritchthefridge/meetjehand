@@ -35,7 +35,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .topline,.grouphead{display:flex;align-items:center;justify-content:space-between;gap:10px}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--acc)}button.small{font-size:12px;padding:9px 10px}.grouphead h2{margin:4px 0 0}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}.stats>div{background:var(--accb);border-radius:10px;padding:11px 7px;text-align:center}.stats strong{display:block;font-size:clamp(17px,4vw,25px);line-height:1.2;color:var(--acc)}.stats span{display:block;font-size:11px;color:var(--mut);margin-top:5px}#chartcontrols{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}#bins{font:inherit;border:1px solid var(--line);background:var(--surf);color:var(--ink);padding:8px;border-radius:8px}#benchchart svg{display:block;max-width:100%}.footnote{font-size:12px;margin-top:10px}#group{scroll-margin-top:20px}code{font-size:.95em}button:disabled{opacity:.5;cursor:not-allowed}
 .reference-actions{margin:12px 0 8px;display:flex;gap:8px;flex-wrap:wrap}.reference-note{font-size:13px;line-height:1.55;margin-top:10px}.reference-note a{color:var(--acc)}.voorbeeld{margin:8px 0 18px}.voorbeeld img{display:block;width:100%;max-height:460px;object-fit:contain;object-position:center;border-radius:10px;background:var(--bg)}.voorbeeld figcaption{font-size:13px;color:var(--mut);line-height:1.5;margin-top:7px}.topline button{white-space:normal;text-align:center}
 </style></head><body><main>
-<div class="topline"><span class="eyebrow">MEET JE HAND</span><button class="sec small" id="viewbench" type="button">Bekijk alle resultaten</button></div>
+<div class="topline"><span class="eyebrow">MEET JE HAND · v1.1</span><button class="sec small" id="viewbench" type="button">Bekijk alle resultaten</button></div>
 <h1>Hoe groot is jouw hand?</h1>
 <p class="mut">Leg je hand op een vel A4-papier, maak een foto en je krijgt de oppervlakte in cm². Bij zorgvuldig fotograferen streven we naar een meetafwijking van ongeveer 5%; dit is een indicatie, geen gegarandeerde of wetenschappelijk gevalideerde nauwkeurigheid. Je foto blijft op je eigen telefoon. Je ziet direct je meting, kunt deze bewaren of delen en kunt vrijwillig meedoen aan het groepshistogram.</p>
 
@@ -53,10 +53,11 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <div class="row" style="margin-top:0"><button id="shoot">Maak een foto</button><button class="sec" id="gal">Kies uit galerij</button></div><input type="file" id="file" accept="image/*" hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <div id="work" hidden>
 <p id="step" class="mut" style="margin-top:12px"></p>
+<div id="sensw" hidden style="margin-top:10px"><label for="sens" class="mut" style="display:block;font-size:14px">Handherkenning bijstellen: naar links vult ontbrekende handranden aan; naar rechts verwijdert overtollige selectie. Controleer de zwarte contour. <strong id="sensval">40</strong>/100</label>
+<input type="range" id="sens" min="0" max="100" value="40" step="1" aria-label="Gevoeligheid handherkenning" style="margin-top:5px"><button class="sec small" id="analyseer" type="button" style="margin-top:8px">Hand opnieuw analyseren</button><p id="analysestatus" class="mut" role="status" style="margin:8px 0 0;font-size:13px"></p></div>
 <canvas id="cv"></canvas>
 <p id="cornerhelp" class="mut" style="font-size:13px;margin:7px 0 0">A4-hoeken bijstellen? Raak het scherm <b>naast</b> een geel hoekpunt aan en sleep. In het vergrootglas zie je de exacte positie.</p>
-<div id="sensw" hidden style="margin-top:10px"><label for="sens" class="mut" style="display:block;font-size:14px">Handherkenning bijstellen: naar links vult ontbrekende handranden aan; naar rechts verwijdert overtollige selectie. Controleer de zwarte contour.</label>
-<input type="range" id="sens" min="0" max="100" value="40" step="1" aria-label="Gevoeligheid handherkenning" style="margin-top:5px"></div>
+
 <div class="row"><button class="sec" id="reset">Hoeken zelf aantikken</button><button class="sec" id="newp">Nieuwe foto maken</button></div><p id="bandmsg" class="mut" style="margin-top:8px" aria-live="polite"></p>
 </div></section>
 
@@ -97,7 +98,7 @@ async function laadFoto(f){
  img=null;pts=[];mask=null;last=null;lastHH=null;lastPW=null;lastPH=null;lastMask=null;bandPts=null;bandEdge=null;drag=-1;cornerPointerStart=null;cornerPointStart=null;cornerFinger=null;auto=false;
  $('sens').value='40';
  $('work').hidden=true;$('out').hidden=true;$('bench').hidden=true;$('sensw').hidden=true;
- $('bandmsg').textContent='';$('msg').textContent='';$('step').textContent='Foto wordt verwerkt…';
+ $('bandmsg').textContent='';$('analysestatus').textContent='';$('msg').textContent='';$('step').textContent='Foto wordt verwerkt…';
  try{
   let b;
   try{b=await createImageBitmap(f,{imageOrientation:'from-image'})}
@@ -130,7 +131,7 @@ cv.onpointerdown=e=>{
  let k=-1,d=hitRadius;
  pts.forEach((q,i)=>{const t=Math.hypot(q[0]-p[0],q[1]-p[1]);if(t<d){d=t;k=i}});
  if(k>=0){
-  drag=k;cornerPointerStart=p;cornerPointStart=[...pts[k]];cornerFinger=p;
+  analysisRequest++;drag=k;cornerPointerStart=p;cornerPointStart=[...pts[k]];cornerFinger=p;
   cv.setPointerCapture(e.pointerId);draw();
  }else if(pts.length<4){
   pts.push(p);stepText();draw();
@@ -153,8 +154,8 @@ function endCornerDrag(){
  else draw();
 }
 cv.onpointerup=endCornerDrag;
-cv.onpointercancel=()=>{drag=-1;cornerPointerStart=null;cornerPointStart=null;cornerFinger=null;draw()};
-$('reset').onclick=()=>{clearTimeout($('sens').t);auto=false;pts=[];mask=null;bandPts=null;bandEdge=null;last=null;$('sensw').hidden=true;$('out').hidden=true;$('bench').hidden=true;$('bandmsg').textContent='Tik de vier A4-hoeken aan, in willekeurige volgorde.';stepText();draw()};
+cv.onpointercancel=()=>{endCornerDrag()};
+$('reset').onclick=()=>{analysisRequest++;clearTimeout($('sens').t);auto=false;pts=[];mask=null;bandPts=null;bandEdge=null;last=null;$('sensw').hidden=true;$('out').hidden=true;$('bench').hidden=true;$('bandmsg').textContent='Tik de vier A4-hoeken aan, in willekeurige volgorde.';stepText();draw()};
 function draw(){ctx.putImageData(img,0,0);if(mask)ctx.drawImage(off,0,0);
  const u=W/700;ctx.lineWidth=2*u;ctx.strokeStyle='#ffd400';
  if(pts.length>1){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));if(pts.length==4)ctx.closePath();ctx.stroke()}
@@ -427,19 +428,48 @@ function searchElastic(raw){
  }finally{slider.value=original}
  return null;
 }
-function run(){if(!img||pts.length<4)return;
- try {runMeasurement()}catch(err){console.error('Handmeting:',err);last=null;mask=null;$('out').hidden=true;$('bench').hidden=true;$('sensw').hidden=false;$('bandmsg').textContent='De analyse is onderbroken. Corrigeer de gele A4-hoeken of probeer de gevoeligheidsschuif; de meting wordt automatisch opnieuw uitgevoerd.';draw()}
+function paintContour(selection){
+ const o=off.getContext('2d'),id=o.createImageData(W,H);
+ for(let i=0;i<W*H;i++)if(selection[i]){id.data[i*4]=145;id.data[i*4+1]=40;id.data[i*4+2]=230;id.data[i*4+3]=105}
+ // Zwarte binnencontour van circa twee schermpixels; alleen een visuele laag.
+ // De pixels in 'mask' en de oppervlakteberekening blijven ongewijzigd.
+ const cr=cv.getBoundingClientRect(),r=Math.max(1,Math.min(14,Math.round(2*W/Math.max(1,cr.width))));
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const p=y*W+x;if(!selection[p])continue;
+  if(x<r||y<r||x+r>=W||y+r>=H||!selection[p-r]||!selection[p+r]||!selection[p-r*W]||!selection[p+r*W]){
+   const k=p*4;id.data[k]=0;id.data[k+1]=0;id.data[k+2]=0;id.data[k+3]=255;
+  }
+ }
+ o.putImageData(id,0,0);
+}
+let analysisRequest=0;
+function run(){
+ if(!img||pts.length!==4)return;
+ const ticket=++analysisRequest,generation=photoGeneration;
+ // Always show controls before the potentially expensive pixel analysis.
+ $('sensw').hidden=false;$('sensval').textContent=$('sens').value;
+ $('analysestatus').textContent='Hand wordt geanalyseerd…';
+ last=null;lastMask=null;mask=null;$('out').hidden=true;$('bench').hidden=true;
+ draw();
+ setTimeout(()=>{
+  if(ticket!==analysisRequest||generation!==photoGeneration||!img||pts.length!==4||drag>=0)return;
+  try {runMeasurement()}catch(err){console.error('Handmeting:',err);last=null;lastMask=null;mask=null;$('out').hidden=true;$('bench').hidden=true;$('sensw').hidden=false;$('analysestatus').textContent='Analyse onderbroken. Stel de gevoeligheid of A4-hoeken bij en probeer opnieuw.';$('bandmsg').textContent=$('analysestatus').textContent;draw()}
+ },50);
 }
 function runMeasurement(){const q=order(pts),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
  const aw=(dist(q[0],q[1])+dist(q[3],q[2]))/2,ah=(dist(q[0],q[3])+dist(q[1],q[2]))/2;
  const[pw,ph]=aw>ah?[A4[1],A4[0]]:A4;
- const raw=segment(q),detected=searchElastic(raw);
+ const raw=segment(q);
+ if(!raw.some(Boolean)){last=null;lastMask=null;mask=null;bandPts=null;bandEdge=null;$('analysestatus').textContent='Geen handselectie gevonden. Schuif naar links en controleer de A4-hoeken.';$('bandmsg').textContent=$('analysestatus').textContent;draw();return;}
+ const detected=searchElastic(raw);
  if(!detected){
-  last=null;mask=null;bandPts=null;bandEdge=null;
+  last=null;lastMask=null;mask=raw;bandPts=null;bandEdge=null;
+  paintContour(raw);
   $('out').hidden=true;$('bench').hidden=true;
   // Niet de gevoeligheidsbediening verbergen: anders is herstel onmogelijk.
   $('sensw').hidden=false;
-  $('bandmsg').textContent='De automatische herkenning van het elastiekje is nog niet gelukt. Controleer de gele A4-hoeken en verschuif de gevoeligheidsschuif. De app probeert bij iedere aanpassing automatisch opnieuw te meten.';
+  $('analysestatus').textContent='Voorlopige handcontour — polsgrens nog niet herkend. Nog geen geldige meting.';
+  $('bandmsg').textContent='De paarse selectie is voorlopig en kan ook de pols bevatten. Het elastiekje is nog niet herkend. Stel de gevoeligheid bij of maak een nieuwe foto. Er wordt nog geen oppervlakte berekend of opgeslagen.';
   draw();return;
  }
  bandPts=detected.pair;bandEdge=detected.edge;
@@ -447,23 +477,12 @@ function runMeasurement(){const q=order(pts),dist=(a,b)=>Math.hypot(a[0]-b[0],a[
  let c=0;const st=.05;for(let Y=st/2;Y<ph;Y+=st)for(let X=st/2;X<pw;X+=st){const z=hh[6]*X+hh[7]*Y+1,
   x=Math.round((hh[0]*X+hh[1]*Y+hh[2])/z),y=Math.round((hh[3]*X+hh[4]*Y+hh[5])/z);
   if(x>=0&&y>=0&&x<W&&y<H&&mask[y*W+x])c++}
- const a=c*st*st;last=a;lastHH=hh;lastPW=pw;lastPH=ph;lastMask=mask;
- const o=off.getContext('2d'),id=o.createImageData(W,H);
- for(let i=0;i<W*H;i++)if(mask[i]){id.data[i*4]=145;id.data[i*4+1]=40;id.data[i*4+2]=230;id.data[i*4+3]=105}
- // Zwarte binnencontour van circa twee schermpixels; alleen een visuele laag.
- // De pixels in 'mask' en de oppervlakteberekening blijven ongewijzigd.
- const cr=cv.getBoundingClientRect(),r=Math.max(1,Math.min(14,Math.round(2*W/Math.max(1,cr.width))));
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const p=y*W+x;if(!mask[p])continue;
-  if(x<r||y<r||x+r>=W||y+r>=H||!mask[p-r]||!mask[p+r]||!mask[p-r*W]||!mask[p+r*W]){
-   const k=p*4;id.data[k]=0;id.data[k+1]=0;id.data[k+2]=0;id.data[k+3]=255;
-  }
- }
- o.putImageData(id,0,0);draw();stepText();
+ const a=c*st*st;if(!Number.isFinite(a)||a<=0){throw Error('Lege handselectie na afbakening')}last=a;lastHH=hh;lastPW=pw;lastPH=ph;lastMask=mask;
+ paintContour(mask);draw();stepText();
  const tot=Math.round(a);$('area').textContent=tot;
  $('marg').textContent=`Indicatieve foutmarge (niet gevalideerd) ±${Math.max(3,Math.round(a*.04))} cm². Alleen de hand boven de handzijdige rand van het elastiekje telt mee. Controleer de zwarte contour vóór het insturen.`;
  $('warn').textContent=(a<60||a>380)?'Deze waarde ziet er onwaarschijnlijk uit. Controleer of de vier hoeken kloppen en of het paarse gebied precies om je hand ligt.':'';
- $('out').hidden=false;$('bench').hidden=false;$('bmsg').textContent='';$('bja').disabled=false;$('bnee').disabled=false;$('sensw').hidden=false;setTimeout(updPreview,40);$('msg').textContent=''}
+ $('analysestatus').textContent='Handcontour gevonden. Controleer de zwarte rand en het resultaat.';$('out').hidden=false;$('bench').hidden=false;$('bmsg').textContent='';$('bja').disabled=false;$('bnee').disabled=false;$('sensw').hidden=false;setTimeout(updPreview,40);$('msg').textContent=''}
 function txt(){const n=$('nm').value.trim()||'Onbekend';return`${n}${$('sx').value?' ('+$('sx').value+')':''}: handoppervlak ${Math.round(last)} cm²`}
 function makePrint(){const P=60,w=Math.round(lastPW*P),h=Math.round(lastPH*P),cp=document.createElement('canvas');cp.width=w;cp.height=h;const c=cp.getContext('2d'),od=c.createImageData(w,h),o=od.data,om=new Uint8Array(w*h),d=img.data,M=lastHH;let my=0;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=(x+.5)/P,Y=(y+.5)/P,z=M[6]*X+M[7]*Y+1,sx=(M[0]*X+M[1]*Y+M[2])/z,sy=(M[3]*X+M[4]*Y+M[5])/z,fx=sx-.5,fy=sy-.5,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,i=(y*w+x)*4;
@@ -515,8 +534,9 @@ function updPreview(){if(last==null)return;try{const c=makePrint(),v=$('pv');v.w
 let pvT=null;const pvSoon=()=>{clearTimeout(pvT);pvT=setTimeout(updPreview,350)};
 $('nm').oninput=pvSoon;$('sx').onchange=pvSoon;
 $('dlj').onclick=async()=>{if(last==null)return;try{const c=makePrint(),b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)),nm=($('nm').value.trim()||'resultaat').replace(/[^\w-]+/g,'_');dl(new File([b],`hand_${nm}.jpg`,{type:'image/jpeg'}));$('msg').textContent='JPG opgeslagen.'}catch(e){$('msg').textContent='JPG maken lukte niet.'}};
-function nieuw(){photoGeneration++;clearTimeout($('sens').t);clearTimeout(pvT);img=null;pts=[];mask=null;last=null;lastHH=null;lastPW=null;lastPH=null;lastMask=null;bandPts=null;bandEdge=null;drag=-1;cornerPointerStart=null;cornerPointStart=null;cornerFinger=null;auto=false;$('sens').value='40';$('work').hidden=true;$('out').hidden=true;$('bench').hidden=true;$('sensw').hidden=true;$('cam').value='';$('file').value='';$('bandmsg').textContent='';$('msg').textContent='';$('shoot').scrollIntoView({block:'center'})}
-$('sens').oninput=()=>{clearTimeout($('sens').t);$('sens').t=setTimeout(()=>{run()},250)};
+function nieuw(){photoGeneration++;analysisRequest++;clearTimeout($('sens').t);clearTimeout(pvT);img=null;pts=[];mask=null;last=null;lastHH=null;lastPW=null;lastPH=null;lastMask=null;bandPts=null;bandEdge=null;drag=-1;cornerPointerStart=null;cornerPointStart=null;cornerFinger=null;auto=false;$('sens').value='40';$('work').hidden=true;$('out').hidden=true;$('bench').hidden=true;$('sensw').hidden=true;$('cam').value='';$('file').value='';$('bandmsg').textContent='';$('msg').textContent='';$('shoot').scrollIntoView({block:'center'})}
+$('sens').oninput=()=>{$('sensval').textContent=$('sens').value;$('analysestatus').textContent='Gevoeligheid gewijzigd; hand wordt opnieuw geanalyseerd…';last=null;lastMask=null;$('out').hidden=true;$('bench').hidden=true;analysisRequest++;clearTimeout($('sens').t);$('sens').t=setTimeout(()=>{run()},250)};
+$('analyseer').onclick=()=>{clearTimeout($('sens').t);run()};
 $('newp').onclick=nieuw;$('newp2').onclick=nieuw;
 
 // Cloudflare API; only the public widget key is embedded here.
